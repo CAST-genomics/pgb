@@ -63,7 +63,7 @@ Long-form arguments, each self-contained HTML:
   underneath the pixel limit.
 - **[`routes-not-ribbons.html`](routes-not-ribbons.html)** — grouping strands by the nodes
   they traverse.
-- **[`tracing-strand-463.html`](tracing-strand-463.html)** — following one haplotype.
+- **[`tracing-strand-264.html`](tracing-strand-264.html)** — following one haplotype from the band payload to the pixel.
 - **[`a-band-is-arithmetic.html`](a-band-is-arithmetic.html)** — the band as a drawable.
 - **[`route-layers.html`](route-layers.html)** — companion to the `route-layers/` test app:
   one SVG per route, and what taking `5520+` apart along route boundaries turned up. Two
