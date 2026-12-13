@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>A Band Is Arithmetic</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -214,24 +215,40 @@ footer{
 <div class="wrap">
 
 <header class="mast">
-  <span class="label">Sequence tube map · rendering tech note · 19 August 2026</span>
+  <span class="label">Sequence tube map · rendering tech note · re-based on the band payload, 13 December 2026</span>
   <h1>A Band Is<br>Arithmetic</h1>
-  <p class="deck">The renderer draws <b>40,442 curved bands in one draw call</b> and holds
-  <b>8.3 ms a frame</b> from fit-to-width to 200× zoom. It does it by never storing a vertex,
+  <p class="deck">The renderer draws <b>44,795 curved bands in one draw call</b>. On the 40,442-band
+  render it was measured against in August, it held <b>8.3 ms a frame</b> from
+  fit-to-width to 200× zoom. It does it by never storing a vertex,
   never tessellating a curve on the CPU, and never touching geometry when anything changes.
-  Every band in the document is <b>six floats</b>; every pixel's edge quality is <b>solved,
+  Every band in the payload is <b>six floats</b>; every pixel's edge quality is <b>solved,
   not sampled</b>; and the answer to “which haplotype is under the cursor” comes from the
   same arithmetic that put the ink there.</p>
   <div class="colophon">
-    <div>Implementation<br><span>src/bandSurface.ts · src/bandPicker.ts · src/strandAppearance.ts</span></div>
-    <div>Measured on<br><span>M1 Pro · Chrome 151 · 1400×900 @ dpr 2 · three.js 0.176</span></div>
-    <div>Document<br><span>5520+ · 40,442 bands · 464 strands · 108,983 units wide</span></div>
+    <div>Implementation<br><span>src/tubemap/bandSurface.ts · bandPicker.ts · strandAppearance.ts · parseBandPayload.ts</span></div>
+    <div>Measured on<br><span>M1 Pro · Chrome 151 · 1400×900 @ dpr 2 · three.js 0.176 · August 2026</span></div>
+    <div>Payload<br><span>5520+ · 44,795 bands · 1,201 strands · 99,367 units wide · 1.44 MB</span></div>
   </div>
 </header>
 
 <div class="body">
 
 <section style="margin-top:0">
+  <div class="callout" style="margin-top:0">
+    <span class="label">This note was re-based</span>
+    <p>It was first written on 19 August 2026 against the SVG document the API returned then:
+    a 40,442-band, 464-strand render of node 5520+. Since 2 September PGB has asked for the
+    band payload instead (ADR <code>0005</code>), and the server has since re-rendered the
+    node as 44,795 bands and 1,201 strands. Counts, sizes, ranges, shader code and the
+    reader's behaviour are now taken from the committed payload,
+    <code>src/tubemap/__tests__/fixtures/stm-node-5520-chr1-25331646-25335796.bands</code>,
+    and from the current source. <b>Frame times, colour counts, transmittance and
+    highlight costs are measurements from August</b>, taken on a real GPU against the
+    earlier render. They are kept, labelled with that date, and have not been re-taken.</p>
+  </div>
+</section>
+
+<section>
   <div class="sechead"><span class="n">§</span><h2>Vocabulary</h2></div>
   <p class="lede">Two vocabularies meet in this document — pangenomics and real-time
   graphics — and the interesting part is where they touch. Neither is assumed below.</p>
@@ -239,22 +256,23 @@ footer{
   <div class="glossary">
     <span class="label">Legend</span>
     <dl class="gterms">
-      <div class="gterm"><dt>haplotype / strand</dt><dd>One individual's one copy of a
-      genomic region, drawn as a single continuous ribbon crossing the map. A document holds
-      369–466 of them. <em>“Strand” is this renderer's word for it.</em></dd></div>
+      <div class="gterm"><dt>haplotype / strand</dt><dd>One walk of one individual's copy of
+      a genomic region, drawn as a single continuous ribbon across the map. A haplotype can
+      appear as more than one strand. The committed payloads hold 369 to 1,201 strands.
+      <em>“Strand” is this renderer's word for it.</em></dd></div>
 
       <div class="gterm"><dt>band</dt><dd>One drawn piece of one strand: the segment between
-      two graph nodes. A strand is 13 to 47 bands; a document is up to 40,442 of them. <em>The
-      unit of rendering.</em></dd></div>
+      two graph nodes. On <code>5520+</code> a strand is 5 to 166 bands, and the payload is
+      44,795 of them. <em>The unit of rendering.</em></dd></div>
 
       <div class="gterm"><dt>tube map</dt><dd>The picture: hundreds of strands running left to
       right in parallel bundles, weaving vertically where the graph branches and rejoins.
-      Delivered by the server as an SVG document — which is the input this renderer reads and
-      then declines to use as a rendering medium.</dd></div>
+      The server can deliver it as an SVG document or as a band payload: the same picture, sent
+      as the numbers themselves. PGB asks for the payload.</dd></div>
 
       <div class="gterm"><dt>instanced draw</dt><dd>The GPU draws one mesh <em>N</em> times in
       a single command, giving each copy its own slice of per-instance data. One command,
-      40,442 bands.</dd></div>
+      44,795 bands.</dd></div>
 
       <div class="gterm"><dt>vertex / fragment shader</dt><dd>The two programs in the pipeline.
       The vertex shader decides where things are; the fragment shader decides what colour each
@@ -274,7 +292,7 @@ footer{
 
       <div class="gterm"><dt>conflation artifact</dt><dd>The error you get when two shapes that
       exactly abut are each composited independently against the background — the seam leaks
-      background through. Classic in SVG; inherited here, on purpose.</dd></div>
+      background through. A classic SVG defect, inherited here on purpose.</dd></div>
 
       <div class="gterm"><dt>PCLAI colour</dt><dd>The upstream ancestry encoding that assigns
       each strand its colour. The renderer reads this field and is never permitted to
@@ -285,12 +303,13 @@ footer{
 
 <section>
   <div class="sechead"><span class="n">§</span><h2>The wall this was built against</h2></div>
-  <p>The shipping viewer draws the tube map as SVG. On <code>5520+</code> that is a 14.2 MB
-  document and 40,442 DOM elements, and it fails in three separate ways at once: zooming
+  <p>The shipping viewer drew the tube map as SVG. On the August render of
+  <code>5520+</code> that was a 14.2 MB document and 40,442 DOM elements (the current render's
+  SVG is 14.0 MB and 44,795 elements), and it failed in three separate ways at once: zooming
   re-rasterizes a layer that reaches 900 megapixels, changing the appearance of the strand
   under the cursor costs <strong>~28 ms of style invalidation</strong> across ~10,000 elements
   — 190 of 582 frames dropped during a single sweep — and the viewer's zoom ceiling of 4×
-  never resolves a single haplotype on the documents that matter.</p>
+  never resolved a single haplotype on the documents that matter.</p>
 
   <p>None of those are bugs. They are the cost of the model: <em>one retained object per
   drawn thing</em>, with the browser responsible for keeping all of them consistent. The
@@ -303,27 +322,27 @@ footer{
       <div><h3>Geometry is evaluated, never stored</h3>
       <p>One 130-vertex mesh is shared by every band. The vertex shader reconstructs the
       curve from six per-instance floats. Zoom, pan and highlight touch no buffer.</p></div>
-      <span class="cost">1.05 MB of instance data<br>replaces 40,442 DOM nodes</span>
+      <span class="cost">1.16 MB of instance data<br>replaces 44,795 DOM nodes</span>
     </div>
     <div class="row">
       <span class="r">02</span>
       <div><h3>Coverage is solved, not sampled</h3>
       <p>The fragment shader inverts the curve at its own pixel and computes what fraction of
       that pixel the band fills. Exact fifths, not MSAA's quarters.</p></div>
-      <span class="cost">11,137 distinct colours<br>vs 1,052 under 4× MSAA</span>
+      <span class="cost">11,137 distinct colours<br>vs 1,052 under 4× MSAA (Aug.)</span>
     </div>
     <div class="row">
       <span class="r">03</span>
-      <div><h3>Appearance is a 2 KB table</h3>
-      <p>Colour and emphasis live in one texel per strand, fetched by id in the vertex shader.
-      Highlighting writes one byte per strand and nothing per band.</p></div>
-      <span class="cost">&lt; 0.1 ms per swap<br>against ~28 ms in the DOM</span>
+      <div><h3>Appearance is a 10 KB table</h3>
+      <p>Colour, emphasis and a thickness floor live in two texels per strand, fetched by id
+      in the vertex shader. Highlighting writes two bytes per strand and nothing per band.</p></div>
+      <span class="cost">&lt; 0.1 ms per swap (Aug.)<br>against ~28 ms in the DOM</span>
     </div>
     <div class="row">
       <span class="r">04</span>
       <div><h3>Hit-testing is the same shader</h3>
       <p>A second pass writes strand ids instead of colour through the identical vertex shader
-      and the identical coverage test, into a one-pixel-wide target that is read back.</p></div>
+      and the identical coverage test, into a 1×32 target that is read back.</p></div>
       <span class="cost">no spatial index<br>no CPU geometry at all</span>
     </div>
   </div>
@@ -331,16 +350,20 @@ footer{
 
 <section>
   <div class="sechead"><span class="n">01</span><h2>A band is six floats</h2></div>
-  <p>The whole design rests on one empirical fact, established by surveying every band in
-  every document the API returns: <strong>127,101 of 127,101 band paths match a single
-  grammar</strong>.</p>
+  <p>The whole design rests on one empirical fact, established in August by surveying every
+  band in every SVG document the API returned: <strong>127,101 of 127,101 band paths matched a
+  single grammar</strong>. The band payload has since written that fact into the format:
+  it sends each band as exactly the six numbers the grammar carries, and has no way to spell
+  anything else.</p>
 
   <div class="codeblock">
-    <span class="label">The grammar · every band, every document</span>
+    <span class="label">The SVG grammar · every band, every document surveyed</span>
 <pre>M x0 y0  C cx y0  cx y1  x1 y1   V y1+15  C dx y1+15  dx y0+15  x0 y0+15  Z</pre>
     <p class="codenote">Read it as: go out along a cubic whose <b>two control points share the
     abscissa <code>cx</code></b> and whose control ordinates are copies of the endpoints; drop
-    15 units; come back along a second cubic with its own shared abscissa <code>dx</code>.</p>
+    15 units; come back along a second cubic with its own shared abscissa <code>dx</code>.
+    The payload sends <code>x0 y0 x1 y1 cx dx</code> as six <code>float32</code>s per band,
+    and the 15 once in its header.</p>
   </div>
 
   <p style="margin-top:2em">That degeneracy is worth dwelling on, because it is what makes
@@ -400,17 +423,22 @@ y(t) = y0 + (y1−y0)·(3t² − 2t³)   <i>// literally smoothstep</i></pre>
       <text class="big" x="760" y="40">iStrandId</text>
     </svg>
     <figcaption><b>Figure 1.</b> The six floats, and where each one is. The two edges have
-    <b>different</b> control abscissae — 0.70000 and 0.69874 in the first band of
-    <code>5520+</code> — so a band's thickness varies along its length and the two edges are
-    not translates of each other. The tempting shortcut, “offset the top edge by 15”, is
-    wrong, and the parser verifies the closing half of every path rather than assuming it.</figcaption>
+    <b>different</b> control abscissae — 0.39508 and 0.39617 in band #28558 of
+    <code>5520+</code>, the band <a href="./tracing-strand-264.html">Tracing Strand 264</a>
+    follows — so a band's thickness varies along its length and the two edges are not
+    translates of each other. The tempting shortcut, “offset the top edge by 15”, is wrong,
+    which is why the payload sends a control abscissa for each edge.</figcaption>
   </figure>
 
-  <p class="side"><b>Where this comes from.</b> <code>parseBands.ts</code> reads the response
-  text with a regex, never <code>DOMParser</code> — building 40,442 DOM nodes is exactly the
-  cost being escaped. It also flips y, centres the map on the origin, and refuses the whole
-  document if a single band does not match. A half-drawn map looks like a correct map of
-  different data.</p>
+  <p class="side"><b>Where this comes from.</b> <code>parseBandPayload.ts</code> reads a
+  <code>uint32</code>, decodes the JSON header, and lays typed-array views over the body. No
+  regular expression runs and no DOM is built. In one pass over the geometry, in place, it
+  flips y, centres the map on the origin, normalises bands drawn leftward, and turns the
+  control abscissae into fractions of the span. It refuses the whole payload on an unknown
+  format or version, a reversal it cannot draw, a strand table too large for
+  <code>Uint16</code>, or a body that disagrees with its header. A half-drawn map looks like a
+  correct map of different data. <code>parseBands.ts</code>, the SVG reader, stays for the
+  older fixtures and produces the identical <code>ParsedMap</code>.</p>
 </section>
 
 <section>
@@ -418,7 +446,8 @@ y(t) = y0 + (y1−y0)·(3t² − 2t³)   <i>// literally smoothstep</i></pre>
   <p>There is exactly one mesh in the scene. It is a strip of 64 quads spanning the curve
   parameter from 0 to 1, two rows deep, and it carries <strong>no positions at all</strong> —
   only, per vertex, a parameter <code>t</code> and a flag saying which edge the vertex belongs
-  to. 130 vertices, 128 triangles, about a kilobyte, shared by every band in the document.</p>
+  to. 130 vertices, 128 triangles, about a kilobyte, built once per payload and shared by
+  every band in it.</p>
 
   <div class="codeblock">
     <span class="label">src/bandSurface.ts · the entire geometry</span>
@@ -511,13 +540,14 @@ y(t) = y0 + (y1−y0)·(3t² − 2t³)   <i>// literally smoothstep</i></pre>
   </figure>
 
   <p class="side"><b>Why 64.</b> Measured, not guessed: worst-case chord error <b>0.41 px in x
-  and 0.06 px in y</b> at 200× zoom on the widest band in <code>5520+</code>. A sweep of
+  and 0.06 px in y</b> at 200× zoom on the widest band in the August render of
+  <code>5520+</code>. A sweep of
   16/32/64/128 showed flat frame time — rung count is free in this range — and the pixel
   differences across the sweep were indistinguishable from camera reproducibility across page
   loads. The spike swept it from the URL; it is a constant now.</p>
 
   <div class="codeblock">
-    <span class="label">src/bandSurface.ts · the vertex shader, in full</span>
+    <span class="label">src/tubemap/bandSurface.ts · the vertex shader, abridged to its arithmetic</span>
 <pre>in vec2 aParam;     <i>// x: curve parameter 0..1, y: 0 = upper edge, 1 = lower edge</i>
 in vec4 iSpan;      <i>// x0, y0, width, y1 — y0/y1 are the upper edge, world space</i>
 in vec2 iControl;   <i>// control abscissa of the upper and lower edge, as a fraction</i>
@@ -535,17 +565,24 @@ void main() {
     <b>float y = mix(iSpan.y, iSpan.w, t * t * (3.0 - 2.0 * t)) - side * uThickness;</b>
 
     <i>// Grow the band by a pixel on each side so a band thinner than one pixel still
-    // covers a fragment to compute coverage in.</i>
-    y += (1.0 - 2.0 * side) * uPad;
+    // covers a fragment to compute coverage in. Half the floor's growth rides along.</i>
+    y += (1.0 - 2.0 * side) * (uPad + 0.5 * vGrow);
 
     <i>// Exact texels by integer id — no filtering, so no chance of two haplotypes'
     // appearance being blended into a third that belongs to neither.</i>
     int id = int(iStrandId + 0.5);
     int row = int(uAppearanceRow);
-    vec4 appearance = texelFetch(uAppearance, ivec2(id - (id / row) * row, id / row), 0);
+    ivec2 at = ivec2(id - (id / row) * row, id / row);
+    vec4 appearance = texelFetch(uAppearance, at, 0);
+    vec4 modifier = texelFetch(uAppearance, at + ivec2(0, int(uAppearancePlane)), 0);
 
     vColor = appearance.rgb;
     vEmphasis = appearance.a;
+
+    <i>// The thickness floor, in world units: zero for every strand but the one under the
+    // feeler, and zero for that one too wherever the band is already thicker.</i>
+    float floorWorld = modifier.r * 255.0 / uFloorSteps * uFloorPixel;
+    vGrow = max(0.0, floorWorld - uThickness);
 
     vSpan = iSpan; vControl = iControl; vStrandId = iStrandId;
     vT = t; vWorld = vec2(x, y);
@@ -553,8 +590,9 @@ void main() {
     gl_Position = projectionMatrix * modelViewMatrix * vec4(x, y, 0.0, 1.0);
 }</pre>
     <p class="codenote">Two bold lines are the entire geometry of the tube map. Everything else
-    in the shader is bookkeeping: fetch the appearance, hand the fragment shader what it needs to
-    redo this arithmetic at its own pixel.</p>
+    in the shader is bookkeeping: fetch the appearance and the floor, and hand the fragment shader
+    what it needs to redo this arithmetic at its own pixel. The declarations and varyings are
+    omitted here.</p>
   </div>
 
   <h3 style="margin-top:2.4em">Where each number lives</h3>
@@ -563,35 +601,37 @@ void main() {
 
   <div class="tablewrap">
   <table>
-    <thead><tr><th>Datum</th><th>Rate</th><th>Where</th><th>Size on 5520+</th></tr></thead>
+    <thead><tr><th>Datum</th><th>Rate</th><th>Where</th><th>Size on 5520+ (payload)</th></tr></thead>
     <tbody>
       <tr><td>t, side</td><td>per vertex</td><td><code>aParam</code>, shared mesh</td><td>1.0 KB</td></tr>
-      <tr><td>x0, y0, width, y1</td><td>per band</td><td><code>iSpan</code>, instanced</td><td>647 KB</td></tr>
-      <tr><td>uTop, uBot</td><td>per band</td><td><code>iControl</code>, instanced</td><td>324 KB</td></tr>
-      <tr><td>strand id</td><td>per band</td><td><code>iStrandId</code>, instanced, <code>Uint16</code></td><td>81 KB</td></tr>
-      <tr class="flag"><td>colour + emphasis</td><td class="hi">per strand</td><td class="hi"><code>uAppearance</code>, a 256-wide texture</td><td class="hi">2 KB</td></tr>
-      <tr><td>thickness, pixel size, pad</td><td>per frame</td><td>uniforms</td><td>12 B</td></tr>
+      <tr><td>x0, y0, width, y1</td><td>per band</td><td><code>iSpan</code>, instanced</td><td>717 KB</td></tr>
+      <tr><td>uTop, uBot</td><td>per band</td><td><code>iControl</code>, instanced</td><td>358 KB</td></tr>
+      <tr><td>strand id</td><td>per band</td><td><code>iStrandId</code>, instanced, <code>Uint16</code></td><td>90 KB</td></tr>
+      <tr class="flag"><td>colour + emphasis, thickness floor</td><td class="hi">per strand</td><td class="hi"><code>uAppearance</code>, a 256-wide texture in two planes</td><td class="hi">10 KB</td></tr>
+      <tr><td>thickness, pixel size, pad, floor pixel, table layout</td><td>per frame</td><td>uniforms</td><td>28 B</td></tr>
       <tr><td>camera</td><td>per frame</td><td>two mat4</td><td>128 B</td></tr>
     </tbody>
-    <caption><b>Table 1.</b> Total resident geometry ≈ <b>1.05 MB</b> for a document that is 14.2 MB
-    of SVG text and 40,442 DOM elements in the shipping viewer. The instance buffers are written
+    <caption><b>Table 1.</b> Total resident geometry ≈ <b>1.16 MB</b>, from a 1.44 MB payload. The
+    same render as SVG is 14.0 MB of text and would be 44,795 DOM elements in the shipping
+    viewer. The instance buffers are written
     once at load and <b>never touched again</b> — not on pan, not on zoom, not on highlight.</caption>
   </table>
   </div>
 
   <p style="margin-top:2em">One line deserves its own note. <strong>Colour is not an instance
-  attribute</strong>, and that is the difference between a highlight costing 2 KB and costing
-  162 KB of scattered writes. Section 05 is about that decision.</p>
+  attribute</strong>, and that is the difference between a highlight uploading a 10 KB table and
+  rewriting 179 KB of scattered colour. Section 05 is about that decision.</p>
 </section>
 
 <section>
   <div class="sechead"><span class="n">03</span><h2>Coverage, solved rather than sampled</h2></div>
-  <p>At fit-to-width, 464 strands land on about 177 device rows: 2.6 haplotypes share every
-  pixel row, and a band is <strong>0.19 CSS pixels tall</strong>. This is the regime the whole
+  <p>At fit-to-width on the current <code>5520+</code>, a device pixel is 35.5 world units
+  and a band is 15, so wherever strands are packed edge to edge about 2.4 haplotypes share
+  every pixel row, and a band is <strong>0.21 CSS pixels tall</strong>. This is the regime the whole
   antialiasing question lives in, and it is where hardware multisampling stops being an
   approximation and starts being a lottery.</p>
 
-  <p>Four-sample MSAA does not blur 2.6 overlapping sub-pixel bands into a mixture. Each of the
+  <p>Four-sample MSAA does not blur 2.4 overlapping sub-pixel bands into a mixture. Each of the
   four sample points is <em>won outright</em> by exactly one band. At most four of the bands
   covering a pixel can be represented at all; the rest are simply discarded. The result looks
   crisp and saturated and is missing data.</p>
@@ -638,7 +678,7 @@ void main() {
   </figure>
 
   <div class="codeblock">
-    <span class="label">src/bandSurface.ts · COVERAGE — shared verbatim by both passes</span>
+    <span class="label">src/tubemap/bandSurface.ts · COVERAGE — shared verbatim by both passes</span>
 <pre><i>/**
  * Recover the curve parameter at this fragment's own x. The rungs give a value that is
  * close — it is linearly interpolated between two points on a curve — and two Newton
@@ -665,8 +705,9 @@ float bandCoverage() {
     float tTop = parameterAt(p, vControl.x, vT);
     float tBot = parameterAt(p, vControl.y, vT);
 
-    float yTop = mix(vSpan.y, vSpan.w, tTop * tTop * (3.0 - 2.0 * tTop));
-    float yBot = mix(vSpan.y, vSpan.w, tBot * tBot * (3.0 - 2.0 * tBot)) - uThickness;
+    <i>// Moved apart by the thickness floor and nothing else; vGrow is zero unless floored.</i>
+    float yTop = mix(vSpan.y, vSpan.w, tTop * tTop * (3.0 - 2.0 * tTop)) + 0.5 * vGrow;
+    float yBot = mix(vSpan.y, vSpan.w, tBot * tBot * (3.0 - 2.0 * tBot)) - uThickness - 0.5 * vGrow;
 
     float lo = max(yBot, vWorld.y - uHalfPixel);
     float hi = min(yTop, vWorld.y + uHalfPixel);
@@ -675,7 +716,7 @@ float bandCoverage() {
 }</pre>
     <p class="codenote">Two Newton iterations, unrolled, no branches, no early exit — the
     derivative is bounded below by <code>3u(1−u)</code> over the measured range
-    <code>u ∈ [0.30, 0.70]</code>, so convergence is guaranteed and the loop can be a fixed
+    <code>u ∈ [0.2999, 0.7001]</code> across all five committed payloads, so convergence is guaranteed and the loop can be a fixed
     two steps rather than a convergence test. <b>The starting guess is free</b>: it is the
     interpolated <code>vT</code>, which the rasterizer computed anyway.</p>
   </div>
@@ -689,8 +730,9 @@ float bandCoverage() {
 
   <h3 style="margin-top:2.4em">What it buys, measured</h3>
   <p>Both arms were built in the spike, sharing geometry and one shader behind a define,
-  swapped live with the space bar so the two could be judged on the same frame. Measured at fit
-  on <code>5520+</code>, over a 600×155 device-pixel window well inside the map:</p>
+  swapped live with the space bar so the two could be judged on the same frame. Measured in
+  August at fit on the 40,442-band render of <code>5520+</code>, over a 600×155 device-pixel
+  window well inside the map:</p>
 
   <div class="tablewrap">
   <table>
@@ -705,8 +747,8 @@ float bandCoverage() {
   </div>
 
   <p style="margin-top:2em"><strong>And it is visibly washed toward white</strong>, which is
-  arithmetic rather than a bug. Bands abut exactly; compositing 2.6 independently-covered opaque
-  bands into one pixel leaves <code>1 − (1−0.38)^2.6</code> ≈ 30% of the background showing
+  arithmetic rather than a bug. Bands abut exactly; on the August render, compositing 2.6
+  independently-covered opaque bands into one pixel left about 30% of the background showing
   through. That is the classic conflation artifact — <strong>SVG has exactly the same defect</strong>,
   so the analytic arm is <em>faithful</em> to the document, and faithful is not automatically
   prettier.</p>
@@ -725,8 +767,8 @@ float bandCoverage() {
       <tr><td>8 css px</td><td>87%</td><td>12%</td><td>p90 0.149</td></tr>
       <tr><td>30 css px</td><td>99%</td><td>0.8%</td><td>—</td></tr>
     </tbody>
-    <caption><b>Table 3.</b> Measured by rendering the same view over a white ground and a black
-    ground and subtracting. A band's interior is exactly opaque; its boundary rows leak, and
+    <caption><b>Table 3.</b> Measured in August, on the earlier render, by rendering the same view
+    over a white ground and a black ground and subtracting. A band's interior is exactly opaque; its boundary rows leak, and
     <code>(1−a)(1−(1−a))</code> peaks at exactly <b>0.25</b> when a boundary falls on a pixel centre.</caption>
   </table>
   </div>
@@ -752,7 +794,7 @@ float bandCoverage() {
 
 <section>
   <div class="sechead"><span class="n">04</span><h2>The pad: a floor, not a size</h2></div>
-  <p>A band 0.19 CSS pixels tall has a real problem before coverage is ever computed. If nothing
+  <p>A band 0.21 CSS pixels tall has a real problem before coverage is ever computed. If nothing
   intervenes, the rasterized quad may not contain <em>any</em> sample point, in which case the
   fragment shader never runs and the band contributes nothing — not a faint line, nothing. Its
   colour is the information, and a band that isn't drawn is a haplotype that isn't there.</p>
@@ -808,10 +850,15 @@ float bandCoverage() {
     carries.</strong> Everything else is drawn at the scale the camera says, and the server's
     numbers survive the trip unmodified. <code>uPad</code> qualifies because a band that falls
     between sample rows loses its colour entirely — and it is a <em>floor</em>: above one pixel it
-    does nothing, and thickness 15 scales freely from 0.19 CSS px at fit to 38 at 200×.</p>
+    does nothing, and thickness 15 scales freely from 0.21 CSS px at fit to 42 at 200×.</p>
     <p style="margin-top:.9em">A segment box's 2-unit stroke was going to be pinned at 2 CSS px on
-    similar reasoning. The number behind that was simply wrong — a scaling stroke spans 0.016 px at
-    fit to 3.1 px at 200×, so there was never anything to fix. It scales, like everything else.</p>
+    similar reasoning. The number behind that was simply wrong — a scaling stroke spans 0.03 px at
+    fit to 5.6 px at 200× on the current render, so there was never anything to fix. It scales,
+    like everything else.</p>
+    <p style="margin-top:.9em">The <b>thickness floor</b> (#112) is the same rule applied to
+    identity. At fit, a single strand under the feeler cannot be picked out of 2.4 neighbours per
+    pixel row, so that one strand is drawn at least 2 CSS px tall, grown symmetrically about its
+    own centreline so its position stays true. Above the floor it does nothing.</p>
   </div>
 </section>
 
@@ -820,32 +867,35 @@ float bandCoverage() {
   <p>The obvious place for a band's colour is a per-instance attribute. That is what the spike
   shipped, and it is what makes interactive highlighting impossible.</p>
 
-  <p>A strand is drawn as dozens of separate bands — 13 to 47 across the surveyed documents, 87
-  on <code>5520+</code> — scattered through document order. With colour as an attribute, changing how one haplotype looks means finding and
-  rewriting its share of a 162 KB buffer and re-uploading it — per pointer move. Moving the
+  <p>A strand is drawn as many separate bands — up to 166 on the current <code>5520+</code>, and
+  640 on <code>5514+</code> — scattered through paint order. With colour as an attribute,
+  changing how one haplotype looks means finding and rewriting its share of a 179 KB buffer and
+  re-uploading it — per pointer move. Moving the
   data one level of indirection away fixes this completely: <strong>one texel per strand</strong>,
-  RGB plus an emphasis byte, fetched in the vertex shader by <code>iStrandId</code>.</p>
+  RGB plus an emphasis byte, fetched in the vertex shader by <code>iStrandId</code>. A second
+  plane stacked below the first gives each strand a modifier texel, whose first byte is the
+  thickness floor.</p>
 
   <figure class="figframe">
     <svg viewBox="0 0 900 265" role="img" aria-label="The appearance table: one texel per strand, fetched by id">
-      <text class="big" x="0" y="18">instance buffer · 40,442 bands</text>
+      <text class="big" x="0" y="18">instance buffer · 44,795 bands</text>
       <g>
         <rect x="0" y="34" width="300" height="26" fill="none" stroke="var(--rule)"/>
         <g font-size="10">
           <text x="8" y="51">id 0</text><text x="60" y="51">id 12</text><text x="118" y="51">id 0</text>
-          <text x="170" y="51">id 463</text><text x="232" y="51">id 12</text>
+          <text x="170" y="51">id 264</text><text x="232" y="51">id 12</text>
         </g>
         <line class="thin" x1="50" y1="34" x2="50" y2="60"/><line class="thin" x1="108" y1="34" x2="108" y2="60"/>
         <line class="thin" x1="160" y1="34" x2="160" y2="60"/><line class="thin" x1="222" y1="34" x2="222" y2="60"/>
       </g>
       <text x="0" y="82">one strand's bands are scattered</text>
-      <text x="0" y="100">through document order</text>
+      <text x="0" y="100">through paint order</text>
 
       <path class="accent" d="M306,47 C356,47 356,104 404,104"/>
       <polygon points="410,104 400,99 400,109" fill="var(--accent)"/>
       <text class="ac" x="316" y="92">texelFetch</text>
 
-      <text class="big" x="430" y="18">uAppearance · 256 × 2 texels · 2 KB</text>
+      <text class="big" x="430" y="18">uAppearance · 256 × 10 texels · 10 KB · rows 0–1 shown</text>
       <g transform="translate(470,34)">
         <g class="thin">
           <rect x="0" y="0" width="390" height="52" fill="none" stroke="var(--rule)"/>
@@ -863,7 +913,7 @@ float bandCoverage() {
         <rect x="182" y="26" width="26" height="26" fill="var(--accent)" opacity="0.55"/>
         <text x="-8" y="18" text-anchor="end" font-size="10">row 0</text>
         <text x="-8" y="44" text-anchor="end" font-size="10">row 1</text>
-        <text class="ac" x="128" y="74">id 463 → texel (207, 1)</text>
+        <text class="ac" x="128" y="74">id 264 → texel (8, 1)</text>
         <text x="-40" y="98">ivec2(id % 256, id / 256) · NearestFilter · no mipmaps</text>
       </g>
 
@@ -872,13 +922,13 @@ float bandCoverage() {
         <text class="ac" x="18" y="21">R G B</text>
         <rect x="88" y="0" width="44" height="32" fill="none" stroke="var(--warm)"/>
         <text class="wa" x="103" y="21">A</text>
-        <text class="ac" x="0" y="54">RGB · the document's PCLAI colour, never written again.</text>
-        <text class="wa" x="0" y="74">A · emphasis. 255 plain, 20 receded — the only mover.</text>
+        <text class="ac" x="0" y="54">RGB · the payload's PCLAI colour, never written again.</text>
+        <text class="wa" x="0" y="74">A · emphasis. 255 plain, 20 receded. plane 1 holds the floor.</text>
       </g>
-      <text class="em" x="0" y="188">moving the focus writes one byte per strand —</text>
+      <text class="em" x="0" y="188">moving the focus writes two bytes per strand —</text>
       <text class="em" x="0" y="206">not per band, and not per lit strand.</text>
-      <text x="0" y="234">worst measured: 0.100 ms</text>
-      <text x="0" y="252">upload: 2 KB, once per frame at most</text>
+      <text x="0" y="234">worst measured (Aug.): 0.100 ms</text>
+      <text x="0" y="252">upload: 10 KB, once per frame at most</text>
     </svg>
     <figcaption><b>Figure 5.</b> The indirection that makes highlighting free. The instance buffer
     holds an <em>id</em>, not a colour, so the appearance of a haplotype exists in exactly one place
@@ -902,7 +952,8 @@ float bandCoverage() {
       <tr class="flag"><td>worst frame during the sweep</td><td></td><td class="hi">9.4 ms</td></tr>
       <tr class="flag"><td>worst frame, same 260 moves, no Shift held</td><td></td><td class="hi">9.4 ms</td></tr>
     </tbody>
-    <caption><b>Table 4.</b> A 260-move sweep down the middle of <code>5520+</code> at ~6× fit, during
+    <caption><b>Table 4.</b> Measured in August: a 260-move sweep down the middle of the earlier
+    <code>5520+</code> render at ~6× fit, with a 2 KB one-plane table, during
     which the emphasis moved 198 times across 198 distinct strands. <b>The cost does not drift</b> —
     median and worst are flat across every window, so this is not a worst-so-far figure hiding a trend.
     0.000 ms is below what <code>performance.now()</code> resolves in this browser; the honest reading
@@ -911,7 +962,7 @@ float bandCoverage() {
   </div>
 
   <div class="codeblock">
-    <span class="label">src/bandSurface.ts · the fragment shader, in full</span>
+    <span class="label">src/tubemap/bandSurface.ts · the fragment shader, in full</span>
 <pre>void main() {
     float coverage = bandCoverage();
 
@@ -938,37 +989,34 @@ float bandCoverage() {
   lit, so a deliberate comparison-set gesture needs no change here.</p>
 
   <p class="side" style="margin-top:2em"><b>Why 256 wide.</b> <code>MAX_TEXTURE_SIZE</code> is only
-  guaranteed to be 2048 in WebGL2 and the parser admits strand ids to 65535, so a one-row table is a
-  table that works until it doesn't. 256 per row puts the whole admissible range inside 256 rows.</p>
+  guaranteed to be 2048 in WebGL2 and the reader admits strand ids to 65535, so a one-row table is a
+  table that works until it doesn't. 256 per row puts the whole admissible range inside 256 rows. The
+  height follows the strand count: 1,201 strands make 5 rows a plane, and 10 in all.</p>
 </section>
 
 <section>
   <div class="sechead"><span class="n">06</span><h2>Picking: the same shader, asked a different question</h2></div>
   <p>“Which haplotype is under the cursor” is the capability the SVG surface lost — DOM
-  hit-testing at 40,442 elements cost ~28 ms per hover. The GPU already knows how to rasterize
+  hit-testing at 40,442 elements cost ~28 ms per hover in August. The GPU already knows how to rasterize
   these bands. So the renderer asks it what it put there.</p>
 
   <p>A second pass runs over the same scene with a material that is the band material's twin:
   <strong>same vertex shader, same coverage test</strong>, differing only in what it writes. The
-  camera's entire frustum is the one CSS pixel under the cursor; the target is 1×1; the pixel is
-  read back synchronously.</p>
+  camera's entire frustum is the one CSS pixel under the cursor. That pixel is photographed into a
+  target <b>1 texel wide and 32 tall</b>, and the column is read back synchronously.</p>
 
-  <p class="side"><b>Superseded, 2026-08-21 (pgb #120).</b> The frustum is unchanged — still
-  exactly one CSS pixel under the cursor — but the target is now <b>1×32</b>, and the column is
-  read back rather than the pixel. At fit about six haplotypes lie inside that one pixel, and a
-  single texel with no depth buffer answered with whichever was drawn last, discarding five real
-  answers with nothing on screen saying they existed. Screen resolution is a display constraint,
-  not a property of the geometry, so the pass samples the same region more finely: each texel is
-  <sup>1</sup>⁄<sub>32</sub> CSS px, and the answer is the <i>set</i> in the vertical order the
-  strands are stacked. <code>uPad</code> follows the sample cell rather than the CSS pixel, which
-  is what keeps a strand outside the cursor's pixel from ever being named. The set collapses to
-  one as the view magnifies, so everything the rest of this section says about a single answer
-  stays true at the zoom where the picture is unambiguous. Read the diagram below as one
-  <i>sample</i>, repeated 32 times down the pixel:
-  <code>measurements/2026-08-21-how-finely-to-sample-a-pick.md</code>.</p>
+  <p class="side"><b>Why 32 samples (pgb #120).</b> At fit several haplotypes lie inside the
+  cursor's one CSS pixel, and a single texel with no depth buffer answered with whichever was
+  drawn last, discarding the rest with nothing on screen saying they existed. Screen resolution is
+  a display constraint, not a property of the geometry, so the pass samples the same region more
+  finely: each texel is <sup>1</sup>⁄<sub>32</sub> CSS px, and the answer is the <i>set</i> of
+  strands in the vertical order they are stacked, plus which of them holds the row nearest the
+  cursor. <code>uPad</code> follows the sample cell rather than the CSS pixel, which is what keeps a
+  strand outside the cursor's pixel from ever being named. The set collapses to one as the view
+  magnifies. <code>measurements/2026-08-21-how-finely-to-sample-a-pick.md</code>.</p>
 
   <figure class="figframe">
-    <svg viewBox="0 0 900 260" role="img" aria-label="The pick pass: a one-pixel frustum, a 1x1 target, two bytes of id">
+    <svg viewBox="0 0 900 260" role="img" aria-label="The pick pass: a one-pixel frustum, a 1x32 target, two bytes of id per sample">
       <rect x="0" y="30" width="330" height="150" fill="none" stroke="var(--rule)"/>
       <g stroke="var(--ink-3)" stroke-width="6" opacity="0.35">
         <path d="M0,70 C120,70 120,58 330,58" fill="none"/>
@@ -983,14 +1031,14 @@ float bandCoverage() {
       <text class="wa" x="120" y="200">the frustum is one css pixel wide</text>
       <text x="0" y="222">almost every instance is clipped after its vertex shader</text>
       <text x="0" y="240">and rasterizes nothing — but the vertex shader still runs for all</text>
-      <text x="0" y="258">40,442 of them. that is the cost of this approach.</text>
+      <text x="0" y="258">44,795 of them. that is the cost of this approach.</text>
 
       <path class="accent" d="M340,105 L420,105"/><polygon points="424,105 414,100 414,110" fill="var(--accent)"/>
       <text class="ac" x="344" y="96">render</text>
 
-      <rect x="440" y="88" width="36" height="36" fill="var(--accent)" opacity="0.2" stroke="var(--accent)"/>
-      <text class="em" x="436" y="140">1 × 1 target</text>
-      <text x="436" y="158">cleared to alpha 0</text>
+      <rect x="452" y="57" width="12" height="96" fill="var(--accent)" opacity="0.2" stroke="var(--accent)"/>
+      <text class="em" x="436" y="140">1 × 32 target</text>
+      <text x="436" y="170">cleared to alpha 0</text>
 
       <path class="accent" d="M496,105 L560,105"/><polygon points="564,105 554,100 554,110" fill="var(--accent)"/>
       <text class="ac" x="500" y="96">readback</text>
@@ -1004,17 +1052,17 @@ float bandCoverage() {
         <text x="122" y="23">B —</text><text class="wa" x="170" y="23">A hit</text>
         <text class="em" x="0" y="60">strandId = R + G · 256</text>
         <text class="wa" x="0" y="80">A = 0 means empty space — not strand 0,</text>
-        <text class="wa" x="0" y="98">which is a real haplotype on every document.</text>
+        <text class="wa" x="0" y="98">which is a real haplotype on every payload.</text>
       </g>
     </svg>
     <figcaption><b>Figure 6.</b> No spatial index, no bounding boxes, no per-band arithmetic on the
-    CPU. <b>A strand is 13 to 47 separate bands</b>, and the id attribute is what unites them, so the
+    CPU. <b>A strand is up to 166 separate bands on <code>5520+</code></b>, and the id attribute is what unites them, so the
     answer is a haplotype rather than a fragment — that falls out of the attribute; nothing stitches
     anything.</figcaption>
   </figure>
 
   <div class="codeblock">
-    <span class="label">src/bandSurface.ts · PICK_FRAGMENT</span>
+    <span class="label">src/tubemap/bandSurface.ts · PICK_FRAGMENT</span>
 <pre>precision highp float;
 ${COVERAGE}          <i>// ← the identical string the visible pass compiles</i>
 
@@ -1047,15 +1095,14 @@ void main() {
   <ul>
     <li><strong>Alpha is a hit flag, not a colour.</strong> Every kept fragment writes 1 and the
     target clears to 0, so “nothing here” is distinguishable from strand 0 — a real haplotype on
-    every document we have.</li>
+    every payload we have (<code>GRCh38#0#chr1</code> on <code>5520+</code>).</li>
     <li><strong>Blending is off and there is no depth buffer</strong>, so the last fragment written
-    wins <i>within one sample</i>; instances are drawn in document order, so that is the topmost
+    wins <i>within one sample</i>; instances are drawn in paint order, so that is the topmost
     band — the same answer SVG's own hit-testing gave, and the one the researcher is looking at
     where strands cross. Blending two ids would produce a third naming a strand neither band
-    belongs to. (Before #120 this rule decided the whole answer, because there was only one
-    sample.)</li>
-    <li><strong>Emphasis is deliberately not applied here.</strong> A receded strand is exactly what
-    the feeler is reaching for next; a pick pass that dimmed along with the picture would make the
+    belongs to.</li>
+    <li><strong>Neither emphasis nor the thickness floor is applied here.</strong> A receded strand is
+    exactly what the feeler is reaching for next, and a floored one would widen its own target; a pick pass that dimmed along with the picture would make the
     strands a sweep has not yet touched progressively harder to touch.</li>
     <li><strong>Picks are coalesced to one per frame.</strong> Pointer devices report well above
     60 Hz and every pick is a synchronous readback that stalls the pipeline — answering each event
@@ -1064,35 +1111,36 @@ void main() {
 
   <p class="side"><b>Honest numbers.</b> <code>readRenderTargetPixels</code> blocks until the pass
   finishes, so the milliseconds reported with each pick include the GPU work rather than just the
-  time to submit it. The pick is the largest single item in the 9.4 ms sweep frame — and the frame
-  is still inside budget.</p>
+  time to submit it. In August's sweep the pick was the largest single item in the 9.4 ms worst
+  frame — and the frame was still inside budget.</p>
 </section>
 
 <section>
   <div class="sechead"><span class="n">07</span><h2>The same shader at 1/150 scale</h2></div>
-  <p>The navigator thumbnail renders this scene into a render target 720 px wide — one camera
-  change, once per document — and reads it back. Same scene, same shader, same instance buffer;
+  <p>The navigator thumbnail renders this scene into a render target up to 624 CSS px wide — one
+  camera change, once per payload — and reads it back. Same scene, same shader, same instance buffer;
   only the camera differs. The alternative was to serialize a second copy of the document and let
   the browser rasterize it, which is two pictures from two pipelines with nothing keeping them the
   same.</p>
 
-  <p>This puts the coverage path at the far end of the regime Table 3 measures. A device pixel is
-  ~300 world units and a band is 15, so <strong>~20 strands share every pixel row</strong> instead
-  of 2.6. Both consequences are the arithmetic behaving as designed: <code>uPad</code> is doing
-  real work, because without it a 0.05 px band falls between sample rows and the thumbnail becomes
-  a picture of whichever strands happened to land on one; and the wash toward white is stronger
-  still, because twenty independently-composited 0.05-coverage bands leave most of the background
-  showing. The thumbnail is pale, and it is pale <em>in proportion to what is there</em>, which is
+  <p>This puts the coverage path at the far end of the regime Table 3 measures. At the full 624 px
+  on a dpr-2 display, a device pixel on <code>5520+</code> is 79.6 world units and a band is 15, so
+  <strong>about 5.3 packed strands share every pixel row</strong> instead of 2.4. Both consequences
+  are the arithmetic behaving as designed: <code>uPad</code> is doing real work, because without it
+  a 0.19 px band falls between sample rows and the thumbnail becomes a picture of whichever strands
+  happened to land on one; and the wash toward white is stronger still, because five
+  independently-composited sub-pixel bands leave more of the background showing. The thumbnail is pale, and it is pale <em>in proportion to what is there</em>, which is
   what a thumbnail is for.</p>
 
-  <p class="side"><b>The unbuilt normalisation would help here more than anywhere</b> — 20 bands
+  <p class="side"><b>The unbuilt normalisation would help here more than anywhere</b> — the bands
   averaged by coverage with no background term is a saturated, proportionally correct thumbnail.</p>
 </section>
 
 <section>
   <div class="sechead"><span class="n">08</span><h2>What it costs</h2></div>
-  <p>Measured on the real page with real pointer input. Nothing below is estimated, and nothing
-  below was taken in headless Chromium — Playwright's bundled browser falls back to SwiftShader on
+  <p>Measured in August on the real page with real pointer input, against the 40,442-band render.
+  These figures have not been re-taken on the 44,795-band payload. Nothing below is estimated, and
+  nothing below was taken in headless Chromium — Playwright's bundled browser falls back to SwiftShader on
   this machine, which would have measured a software rasterizer.</p>
 
   <div class="tablewrap">
@@ -1105,7 +1153,7 @@ void main() {
       <tr><td>panning at the ceiling</td><td>200.0×</td><td></td><td>8.4 ms</td><td>9.2</td></tr>
       <tr><td>round trip back to fit</td><td>1.0×</td><td>0.19 css px</td><td>8.3 ms</td><td>10.5</td></tr>
     </tbody>
-    <caption><b>Table 5.</b> <code>5520+</code>, 40,442 bands, 1400×900 at dpr 2.
+    <caption><b>Table 5.</b> <code>5520+</code> as rendered in August, 40,442 bands, 1400×900 at dpr 2.
     <b>8.3 ms is the display's 120 Hz cap, not the renderer.</b> Frame time never left 8.3–8.4 ms
     through any gesture, and the worst frame across every session was 10.5 ms. The only cost anywhere
     is a single ~87 ms frame at load while the buffers upload, which does not recur.</caption>
@@ -1129,10 +1177,10 @@ void main() {
   <table>
     <thead><tr><th>Operation</th><th>Work proportional to</th><th>Measured</th></tr></thead>
     <tbody>
-      <tr><td>Load a document</td><td>bytes of SVG text (regex, one pass)</td><td>~87 ms, once</td></tr>
+      <tr><td>Load a payload</td><td>header JSON, then one pass over the bands (no text scanned)</td><td>not re-measured; the SVG route took ~87 ms</td></tr>
       <tr><td>Pan or zoom</td><td class="hi">nothing</td><td>8.3–8.4 ms</td></tr>
-      <tr><td>Move the highlight</td><td class="hi">strand count (464 bytes)</td><td>&lt; 0.1 ms</td></tr>
-      <tr><td>Pick under the cursor</td><td>a 1×32 column read back; all 40,442 instances still run their vertex shader</td><td>within the 9.4 ms frame — and flat from 1 to 128 samples, since the vertex shader dominates</td></tr>
+      <tr><td>Move the highlight</td><td class="hi">strand count (2 × 1,201 bytes)</td><td>&lt; 0.1 ms (Aug.)</td></tr>
+      <tr><td>Pick under the cursor</td><td>a 1×32 column read back; all 44,795 instances still run their vertex shader</td><td>within the 9.4 ms frame — and flat from 1 to 128 samples, since the vertex shader dominates</td></tr>
       <tr><td>Resize</td><td>nothing — the frustum is recomputed, geometry is not</td><td>one frame</td></tr>
     </tbody>
     <caption><b>Table 6.</b> The shape of the design, as costs. Only two rows scale with anything, and
@@ -1150,11 +1198,11 @@ void main() {
   <table>
     <thead><tr><th>If this changed</th><th>Consequence</th></tr></thead>
     <tbody>
-      <tr><td>A band that isn't the canonical shape</td><td class="wide">The parser recognises one grammar and rejects the whole document, loudly. Partial rendering is never offered: a half-drawn map looks like a correct map of different data.</td></tr>
-      <tr><td>A control abscissa outside the span</td><td class="wide"><code>x(t)</code> stops being monotone, a pixel's x maps to two points on the curve, and the Newton inversion is answering an ill-posed question. Measured at <code>u ∈ [0.30, 0.70]</code> across every document, so there is real margin — but it is margin, not a guarantee.</td></tr>
-      <tr><td>Text in the document</td><td class="wide">There is none in any of the 17 documents surveyed. It would need a genuinely different answer, not an extension of this one.</td></tr>
-      <tr><td>A thickness other than 15</td><td class="wide">Harmless. It becomes a seventh float.</td></tr>
-      <tr><td>More than 65,535 strands</td><td class="wide">The pick pass encodes the id in two bytes and the instance buffer is <code>Uint16</code>. The parser refuses a document that would wrap it, rather than returning a wrong answer quietly.</td></tr>
+      <tr><td>A band that isn't the canonical shape</td><td class="wide">The payload cannot express one: six numbers per band is the canonical shape. What it can express and this viewer cannot draw — a reversal's corners and connectors — makes the reader refuse the whole payload, loudly. Partial rendering is never offered: a half-drawn map looks like a correct map of different data.</td></tr>
+      <tr><td>A control abscissa outside the span</td><td class="wide"><code>x(t)</code> stops being monotone, a pixel's x maps to two points on the curve, and the Newton inversion is answering an ill-posed question. Measured at <code>u ∈ [0.2999, 0.7001]</code> across all five committed payloads, so there is real margin — but it is margin, not a guarantee.</td></tr>
+      <tr><td>Text on the map</td><td class="wide">The payload has a slot for it — <code>overlays</code>, a ruler and per-segment labels — and it is empty in every committed payload. The reader ignores it rather than refusing it, exactly as the SVG reader ignored anything outside <code>g.track</code>. Drawing it would need a genuinely different answer, not an extension of this one.</td></tr>
+      <tr><td>A thickness other than 15</td><td class="wide">Refused today: the reader checks <code>header.band.thickness</code>. Supporting it would be harmless — it becomes a uniform per payload, or a seventh float per band.</td></tr>
+      <tr><td>More than 65,536 strands</td><td class="wide">The pick pass encodes the id in two bytes and the instance buffer is <code>Uint16</code>. The reader refuses a strand table that would wrap it, rather than returning a wrong answer quietly.</td></tr>
       <tr><td>Bands that genuinely overlap rather than abut</td><td class="wide">Order-independent coverage normalisation — the unbuilt improvement in §03 — would become wrong rather than merely lossy. Instance order carrying z-order is the assumption doing the work.</td></tr>
     </tbody>
   </table>
@@ -1172,16 +1220,19 @@ void main() {
 </section>
 
 <footer>
-  Sequence tube map · rendering tech note · 19 August 2026<br>
-  Implementation: <code>src/bandSurface.ts</code>, <code>src/bandPicker.ts</code>,
-  <code>src/strandAppearance.ts</code>, <code>src/bandCamera.ts</code>, <code>src/parseBands.ts</code><br>
+  Sequence tube map · rendering tech note · first written 19 August 2026 against the SVG
+  document; re-based 13 December 2026 on the band payload.<br>
+  Implementation: <code>src/tubemap/bandSurface.ts</code>, <code>bandPicker.ts</code>,
+  <code>strandAppearance.ts</code>, <code>bandCamera.ts</code>, <code>parseBandPayload.ts</code>,
+  <code>parseBands.ts</code><br>
   Companion documents: <a href="./tracing-strand-264.html">Tracing Strand 264</a> (one haplotype, end to end) ·
-  <a href="./RENDERING.md">docs/RENDERING.md</a> (technique comparison) ·
-  <a href="./DISAMBIGUATING-STRANDS.md">docs/DISAMBIGUATING-STRANDS.md</a> (the problem this serves) ·
-  <a href="./adr/0001-webgl-band-renderer.md">adr/0001</a> ·
-  <a href="../notes/2026-08-14-three-js-renderer-verdict.md">the verdict</a> ·
-  <a href="../notes/2026-08-14-feeler-mode-on-the-gpu.md">feeler mode on the GPU</a> ·
-  <a href="../notes/2026-08-15-how-much-shows-through.md">how much shows through</a>
+  <a href="./rendering.md">rendering.md</a> (technique comparison) ·
+  <a href="./disambiguating-strands.md">disambiguating-strands.md</a> (the problem this serves) ·
+  <a href="../../docs/adr/0002-webgl-band-renderer.md">ADR 0002</a> ·
+  <a href="../../docs/adr/0005-reading-the-band-payload.md">ADR 0005</a> ·
+  <a href="./measurements/2026-08-14-three-js-renderer-verdict.md">the verdict</a> ·
+  <a href="./measurements/2026-08-14-feeler-mode-on-the-gpu.md">feeler mode on the GPU</a> ·
+  <a href="./measurements/2026-08-15-how-much-shows-through.md">how much shows through</a>
 </footer>
 
 </div>
