@@ -4,6 +4,7 @@ import TextFeatureSource from '../io/textFeatureSource.js';
 import BWSource from '../io/bigwig/bwSource.js';
 import QTLSelections from '../qtl/qtlSelections.js';
 import FeatureRenderer from '../rendering/featureRenderer.js';
+import { withFeatureLabels } from '../../featureLabels';
 
 const bbFormats = new Set(['bigwig', 'bw', 'bigbed', 'bb', 'biginteract', 'biggenepred', 'bignarrowpeak']);
 
@@ -26,9 +27,14 @@ class GenomeLibrary {
 
         const [ refseqSelectTrackConfig ] = genome.config.tracks
         const trackFormat = refseqSelectTrackConfig.format ? refseqSelectTrackConfig.format.toLowerCase() : undefined
-        const geneFeatureSource = bbFormats.has(trackFormat)
+        const rawGeneFeatureSource = bbFormats.has(trackFormat)
             ? new BWSource({ ...refseqSelectTrackConfig, type: "annotation" }, genome)
             : new TextFeatureSource({ ...refseqSelectTrackConfig, type: "annotation", expandQuery: false }, genome)
+
+        // A track opting in with "featureLabels": "<table>" shows gene symbols in place of transcript IDs (#198).
+        const geneFeatureSource = refseqSelectTrackConfig.featureLabels
+            ? withFeatureLabels(rawGeneFeatureSource, refseqSelectTrackConfig.featureLabels)
+            : rawGeneFeatureSource
 
         const browser = { genome, qtlSelections: new QTLSelections() }
         const rendererFormat = trackFormat || "refgene"

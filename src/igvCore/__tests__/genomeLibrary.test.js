@@ -16,6 +16,18 @@ vi.mock('../io/textFeatureSource.js', () => ({
     default: class MockTextFeatureSource {},
 }))
 
+vi.mock('../io/bigwig/bwSource.js', () => ({
+    default: class MockBWSource {
+        async getFeatures() {
+            return [{ name: 'ENST00000327669.5' }, { name: 'HG01081_pat_T0000123' }]
+        }
+    },
+}))
+
+vi.mock('../../featureLabels', () => ({
+    withFeatureLabels: vi.fn((source, tableName) => ({ wrapped: source, tableName })),
+}))
+
 vi.mock('../qtl/qtlSelections.js', () => ({
     default: class MockQTLSelections {},
 }))
@@ -27,6 +39,7 @@ vi.mock('../rendering/featureRenderer.js', () => ({
 import GenomeLibrary from '../genome/genomeLibrary.js'
 import { getGenomeConfig } from '../genome/genomeRegistry.js'
 import Genome from '../genome/genome.js'
+import { withFeatureLabels } from '../../featureLabels'
 
 beforeEach(() => {
     vi.clearAllMocks()
@@ -121,5 +134,33 @@ describe('GenomeLibrary with custom genome configs', () => {
         // The geneRenderer should have been created with format: 'gff3'
         // (the track config's format, not the default 'refgene')
         expect(result).toBeDefined()
+    })
+})
+
+describe('GenomeLibrary feature labels', () => {
+
+    const bigBedTrack = { name: 'Gene annotations', url: 'https://example.com/HG01081.bb', format: 'bigbed' }
+
+    it('wraps the gene feature source with the table a track names in featureLabels', async () => {
+        const config = { id: 'HG01081#1', tracks: [{ ...bigBedTrack, featureLabels: 'gencode-v48' }] }
+        getGenomeConfig.mockReturnValue(config)
+        Genome.createGenome.mockResolvedValue({ config })
+
+        const { geneFeatureSource } = await new GenomeLibrary().getGenomePayload('HG01081#1')
+
+        expect(withFeatureLabels).toHaveBeenCalledTimes(1)
+        expect(geneFeatureSource.tableName).toBe('gencode-v48')
+    })
+
+    it('leaves the gene feature source untouched for tracks without featureLabels', async () => {
+        const config = { id: 'HG01081#1', tracks: [bigBedTrack] }
+        getGenomeConfig.mockReturnValue(config)
+        Genome.createGenome.mockResolvedValue({ config })
+
+        const { geneFeatureSource } = await new GenomeLibrary().getGenomePayload('HG01081#1')
+
+        expect(withFeatureLabels).not.toHaveBeenCalled()
+        expect(await geneFeatureSource.getFeatures({})).toEqual(
+            [{ name: 'ENST00000327669.5' }, { name: 'HG01081_pat_T0000123' }])
     })
 })
