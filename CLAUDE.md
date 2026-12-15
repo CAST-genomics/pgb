@@ -32,7 +32,7 @@ Relevant code: `src/annotationTrackController.ts`, `src/annotationCoordinateInde
 
 ### New files in TypeScript
 
-Every new file is `.ts`. Existing `.js` files stay as-is unless the task specifically calls for conversion — when editing a `.js` file in place, leave it `.js`.
+Every new file in `src/` is `.ts`. Existing `.js` files stay as-is unless the task specifically calls for conversion — when editing a `.js` file in place, leave it `.js`. The rule covers the app's source only: `scripts/` holds offline tooling and may use whatever language suits the job (shell, Python, `.mjs`).
 
 The migration principle is **TypeScript at contract boundaries** — where one part of the system hands data to another under an implicit agreement about shape and meaning. Convert those first; wholesale conversion is not a goal. Long form, including the remaining priority targets: `notes/architecture/typescript-strategic-adoption.md`.
 
