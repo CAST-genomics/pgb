@@ -61,6 +61,18 @@ A directed link between two nodes in the pangenome graph, representing
 "this segment can immediately follow that segment in some assembly."
 Stored flat in `dataset.edge[]`.
 
+### gene symbol
+
+The short, human-readable name a gene is approved under by HGNC — `FAM110C`,
+`TP53`. Never an Ensembl ID. Not every gene has one: many lncRNAs and
+pseudogenes are known only by their Ensembl gene ID (`ENSG…`), and novel
+genes predicted on an assembly have neither. All the transcripts of a gene
+share its gene symbol.
+
+*Avoid "gene name"* — in HPRC annotations the `gene_name` attribute holds an
+`ENSG…` ID whenever there is no symbol. *Avoid "Name"* — that is a GFF3
+attribute, absent from the annotations PGB displays.
+
 ### GRCh38
 
 The current standard linear human reference genome (Genome Reference
@@ -269,6 +281,13 @@ One horizontal row of the **annotation track** in which gene features
 are laid out. Features that overlap in genomic coordinates go on separate
 feature rows; features that don't overlap share one. Distinct from the
 haplotype rows of the widgets and band labels.
+
+### feature label
+
+The text drawn beside a gene feature on the **annotation track**: the
+feature's **gene symbol** when it has one, otherwise the feature's own
+transcript ID. Sibling transcripts of one gene therefore share a feature
+label.
 
 ### display mode
 
