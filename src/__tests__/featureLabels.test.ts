@@ -111,6 +111,18 @@ describe('withFeatureLabels', () => {
         expect(console.warn).toHaveBeenCalled()
     })
 
+    it('after a failed load, warns once and does not fetch again for the session', async () => {
+        const fetchMock = stubTableFetch('', false)
+        const { withFeatureLabels } = await freshModule()
+        const source = withFeatureLabels(sourceOf(['ENST00000327669.5']), 'gencode-v48')
+
+        await source.getFeatures(query)
+        await source.getFeatures(query)
+
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+        expect(console.warn).toHaveBeenCalledTimes(1)
+    })
+
     it('falls back to the original names, with a warning, when fetch itself rejects', async () => {
         vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('network down') }))
         const { withFeatureLabels } = await freshModule()

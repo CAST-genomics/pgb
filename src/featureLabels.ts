@@ -26,7 +26,7 @@ type FeatureLabelTable = Map<string, string>
 
 /**
  * Loaded lazily, once per table, for the session. A failed load resolves to undefined
- * and is dropped from the cache, so a later track tries again.
+ * and stays cached: one warning, no refetch on every pan or zoom.
  */
 const tables = new Map<string, Promise<FeatureLabelTable | undefined>>()
 
@@ -67,7 +67,6 @@ function loadTable(tableName: string): Promise<FeatureLabelTable | undefined> {
         const url = TABLE_URLS[tableName]
         table = fetchTable(url).catch(error => {
             console.warn(`featureLabels: could not load table "${tableName}" from ${url}; showing transcript IDs.`, error)
-            tables.delete(tableName)
             return undefined
         })
         tables.set(tableName, table)
@@ -81,8 +80,8 @@ export interface LabelledFeature {
     transcriptId?: string
 }
 
-export interface FeatureSource<F extends LabelledFeature = LabelledFeature> {
-    getFeatures(args: any): Promise<F[]>
+export interface FeatureSource {
+    getFeatures(args: any): Promise<LabelledFeature[]>
 }
 
 /**
