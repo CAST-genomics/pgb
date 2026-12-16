@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest'
 import HeatmapLook from '../looks/heatmapLook.ts'
 
-describe('HeatmapLook.frequencyTierT — frequency → ramp position', () => {
+describe('HeatmapLook.frequencyTierRampPosition — frequency → ramp position', () => {
 
     it.each([
         [0, 0.0],          // absent
@@ -23,10 +23,10 @@ describe('HeatmapLook.frequencyTierT — frequency → ramp position', () => {
         [0.999999, 0.8],   // just below 1
         [1, 1.0],          // everyone
     ])('frequency %s → t %s', (frequency, t) => {
-        expect(HeatmapLook.frequencyTierT(frequency)).toBeCloseTo(t, 10)
+        expect(HeatmapLook.frequencyTierRampPosition(frequency)).toBeCloseTo(t, 10)
     })
 
     it('a missing frequency has no tier', () => {
-        expect(HeatmapLook.frequencyTierT(undefined)).toBeUndefined()
+        expect(HeatmapLook.frequencyTierRampPosition(undefined)).toBeUndefined()
     })
 })

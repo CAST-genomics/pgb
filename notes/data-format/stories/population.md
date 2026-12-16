@@ -96,7 +96,7 @@ Selecting at the superpopulation level answers a continent-scale question;
 drilling into a population narrows to a single sampled cohort. The widget
 makes both available without forcing the user to think about the rollup.
 
-`src/looks/heatmapLook.ts` · `src/assemblyMetadataService.ts` · `src/utils/color/tufteHeatmapColors.js`
+`src/looks/heatmapLook.ts` · `src/assemblyMetadataService.ts` · `src/utils/color/color-ramps.js`
 
 ---
 

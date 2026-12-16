@@ -80,30 +80,31 @@ class HeatmapLook extends Look {
     static BREAKDOWN_MARGIN_PX = 12
 
     /**
-     * Frequency tiers (CONTEXT.md), lowest first. A node falls in the first
-     * tier whose test its frequency passes. Each tier paints one shade: tiers
-     * are spaced evenly along the ramp (t = position ÷ (count − 1)), not placed
-     * at their cutoffs, so neighbouring tiers stay distinguishable. Rationale:
+     * Frequency tiers (CONTEXT.md), lowest first. A frequency belongs to the
+     * first tier whose test it passes, so the order of the rows matters. Each
+     * tier paints one shade: tiers are spaced evenly along the ramp
+     * (t = position ÷ (count − 1)), not placed at their cutoffs, so
+     * neighbouring tiers stay distinguishable. Rationale:
      * notes/ui/color/frequency-tier-shades.html. Moving a cutoff is a one-line
      * edit here.
      */
-    static FREQUENCY_TIERS: ReadonlyArray<{ label: string; contains: (f: number) => boolean }> = [
-        { label: 'absent',      contains: f => f === 0 },
-        { label: '0–5%',        contains: f => f < 0.05 },
-        { label: '5–10%',       contains: f => f < 0.10 },
-        { label: '10–30%',      contains: f => f < 0.30 },
-        { label: '30–100%',     contains: f => f < 1 },
-        { label: 'everyone',    contains: f => f === 1 },
+    static FREQUENCY_TIERS: ReadonlyArray<(frequency: number) => boolean> = [
+        f => f === 0,       // in no one
+        f => f < 0.05,
+        f => f < 0.10,
+        f => f < 0.30,
+        f => f < 1,
+        f => f === 1,       // in everyone
     ]
 
     /**
      * Ramp position t ∈ [0, 1] of the frequency tier `frequency` falls in, or
      * undefined when there is no frequency (or it lies outside every tier).
      */
-    static frequencyTierT(frequency: number | undefined): number | undefined {
+    static frequencyTierRampPosition(frequency: number | undefined): number | undefined {
         if (frequency === undefined) return undefined
         const tiers = HeatmapLook.FREQUENCY_TIERS
-        const position = tiers.findIndex(tier => tier.contains(frequency))
+        const position = tiers.findIndex(inTier => inTier(frequency))
         return position < 0 ? undefined : position / (tiers.length - 1)
     }
 
@@ -145,9 +146,9 @@ class HeatmapLook extends Look {
                 rawFrequency = frequency.population[ acronym ]
             }
 
-            // No frequency is not 0%: "absent" is an explicit claim, so a node
-            // without an entry wears the default color rather than that shade.
-            const t = HeatmapLook.frequencyTierT(rawFrequency)
+            // No frequency is not 0%: the 0% tier claims the node is in no one,
+            // so a node without an entry wears the default color, not that shade.
+            const t = HeatmapLook.frequencyTierRampPosition(rawFrequency)
             return t === undefined ? defaultColor : cetL12.color(t)
         })
     }
