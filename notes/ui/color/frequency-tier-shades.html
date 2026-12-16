@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frequency tier shades</title>
+<meta name="claude:search" content="A short illustrated comparison of ways to turn a continuous blue color ramp into six discrete shades for a population-frequency heatmap. Each approach is drawn as lines from frequency ranges down to the points they pick on the ramp, with the resulting swatches and sample nodes. Recommends spacing the shades evenly along the ramp.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#4a4f5c,#a9adbd);--rule:light-dark(#d9dbe1,#2b2e40);--accent:light-dark(#1d2bd8,#8f98ff);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1040px;margin:0 auto}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,48px)}
+h2{font-size:clamp(24px,3vw,30px)}
+p{max-width:68ch;margin:.4em 0 .9em}
+.lede{font-size:19px;color:var(--ink)}
+.mute{color:var(--mute)}
+code{font:15px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:light-dark(#f3f4f7,#161827);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;margin:0}
+pre code{font-size:15px}
+.pipe{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:18px 0 6px;font-size:16px}
+.pipe span{border:1.5px solid var(--rule);border-radius:6px;padding:8px 12px;background:var(--bg)}
+.pipe .hot{border-color:var(--accent);color:var(--accent);font-weight:600}
+.pipe i{font-style:normal;color:var(--mute)}
+section.opt{border-top:1px solid var(--rule)}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.tag{font-size:14px;font-weight:600;padding:3px 10px;border-radius:99px;border:1.5px solid currentColor}
+.tag.rec{color:var(--accent)}.tag.no{color:var(--bad)}.tag.ref{color:var(--mute)}
+.fig{margin:16px 0 10px}
+.axis{position:relative;height:30px;display:flex;border:1px solid var(--rule);border-radius:4px;overflow:hidden;font-size:13px}
+.axis div{display:flex;align-items:center;justify-content:center;border-right:1px solid var(--rule);color:var(--mute);white-space:nowrap;overflow:hidden}
+.axis div:last-child{border-right:0}
+.lab{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin:4px 0 0}
+svg.links{display:block;width:100%;height:70px;overflow:visible}
+svg.links line{stroke:var(--ink);stroke-width:1.4;vector-effect:non-scaling-stroke;opacity:.65}
+svg.links line.clash{stroke:var(--bad);opacity:1;stroke-width:2}
+.ramp{position:relative;height:38px;border-radius:4px;border:1px solid var(--rule);background:linear-gradient(90deg,#f0f1f0,#d8e1ee,#c0d2eb,#a8c4e6,#93b5dc,#82a6cf,#7197c1,#5a89b8,#3b7bb2)}
+.ramp b{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;background:var(--ink);border-radius:2px}
+.sw{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:14px}
+.sw div{font-size:13px;line-height:1.3}
+.sw div i{display:block;height:44px;border-radius:4px;border:1px solid light-dark(#0000001f,#ffffff26);margin-bottom:5px}
+.nodes{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.nodes span{display:flex;align-items:center;gap:6px;font-size:14px}
+.nodes span i{width:42px;height:14px;border-radius:7px;border:1px solid light-dark(#0000001f,#ffffff26)}
+.verdict{margin-top:12px}
+.verdict li{margin:.2em 0}
+ul{padding-left:1.2em;margin:.4em 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px 40px;align-items:start}
+@media(prefers-reduced-motion:no-preference){.ramp b{transition:left .2s}}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<h1>Spread the six frequency tiers evenly along the blue ramp</h1>
+<p class="lede">Your hunch is right: the colour lookup stays exactly <code>cetL12.color(t)</code>. We add one step function in front of it, which turns a node's frequency into a <code>t</code>. All the approaches below are that same code. <strong>The only thing they differ in is which six <code>t</code> values the step function outputs.</strong></p>
+<div class="pipe"><span>node frequency 0–1</span><i>→</i><span class="hot">step function: tier → t</span><i>→</i><span><code>cetL12.color(t)</code></span><i>→</i><span>node colour</span></div>
+<p class="mute">The ramp's 9 hex stops are control points: <code>rgb(t)</code> blends linearly between neighbouring stops, so every t from 0 to 1 already has its own colour. Nothing needs resampling.</p>
+</div></header>
+
+<main id="opts"></main>
+
+<section class="band" style="border-top:1px solid var(--rule)"><div class="wrap cols">
+<div>
+<h2>Why even spacing</h2>
+<ul>
+<li><strong>Every pair of neighbouring tiers is equally easy to tell apart.</strong> CET-L12 is perceptually uniform, so equal steps in t look like equal steps in shade.</li>
+<li><strong>It protects the distinctions the issue asks for.</strong> "Present in nobody", "almost nobody" and "a few" each get a clearly separate shade instead of three near-whites.</li>
+<li><strong>Moving a cutoff later changes no colours.</strong> A tier's shade depends on its position in the order, not on its cutoff values.</li>
+</ul>
+<p class="mute">Trade-off: shade shows the tier's rank, not its magnitude. A node at 31% and one at 99% look identical. That's the point of tiers, but it means the colours need a key that names each tier.</p>
+</div>
+<div>
+<h2>The whole change</h2>
+<pre><code>// HeatmapLook: frequency → tier position → t
+function tierT(f) {
+  if (f === 0)   return 0.0   // absent
+  if (f &lt; 0.05)  return 0.2
+  if (f &lt; 0.10)  return 0.4
+  if (f &lt; 0.30)  return 0.6
+  if (f &lt; 1)     return 0.8
+  return 1.0                  // everyone
+}
+return cetL12.color(tierT(rawFrequency))</code></pre>
+<p class="mute">Exact <code>=== 0</code> and 1.0 are safe: datasets carry full-precision ratios (il7.json has 114 exact zeros and 230 exact ones).</p>
+</div>
+</div></section>
+
+<script>
+{
+const stops=['#f0f1f0','#d8e1ee','#c0d2eb','#a8c4e6','#93b5dc','#82a6cf','#7197c1','#5a89b8','#3b7bb2'].map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
+const hex=t=>{const s=Math.max(0,Math.min(1,t))*8,lo=Math.floor(s),hi=Math.min(lo+1,8),f=s-lo;return '#'+stops[lo].map((c,i)=>Math.round(c+f*(stops[hi][i]-c)).toString(16).padStart(2,'0')).join('')};
+
+// Tiers, low → high. fx = where the tier sits on the frequency axis (0–1), for drawing.
+const tiers=[
+ {name:'0%',fx:0},
+ {name:'>0 – <5%',fx:.025},
+ {name:'5 – <10%',fx:.075},
+ {name:'10 – <30%',fx:.20},
+ {name:'30 – <100%',fx:.65},
+ {name:'100%',fx:1}
+];
+const tierOf=f=>f===0?0:f<.05?1:f<.10?2:f<.30?3:f<1?4:5;
+const samples=[0,.02,.08,.25,.60,.99,1];
+
+const opts=[
+ {id:'today',title:'Today: continuous',tag:['ref','reference'],rule:'t = frequency. No tiers; every frequency gets its own shade.',
+  t:null,
+  verdict:['Not what the issue asks for. Shown for comparison.']},
+ {id:'cutoffs',title:'A. Use the cutoff values as t',tag:['no','not recommended'],rule:'Each tier gets t = its lower cutoff: 0, 0, 0.05, 0.10, 0.30, 1.0.',
+  t:[0,0,.05,.10,.30,1],
+  verdict:['<strong>0% and >0–5% collide:</strong> both get t = 0, so "absent" and "rare" are the same colour.','The next three tiers are near-whites that are hard to tell apart.','A node at 99% gets t = 0.30 and looks rare, nowhere near the 100% shade.']},
+ {id:'mid',title:'B. Use each tier\'s midpoint as t',tag:['no','not recommended'],rule:'t = the middle of the tier\'s frequency range: 0, 0.025, 0.075, 0.20, 0.65, 1.0.',
+  t:[0,.025,.075,.20,.65,1],
+  verdict:['No collision, but the four lowest tiers fit into the palest fifth of the ramp.','The rare-end distinctions the issue cares most about are the hardest to see.']},
+ {id:'even',title:'C. Space the tiers evenly along the ramp',tag:['rec','recommended'],rule:'t = tier position ÷ 5: 0, 0.2, 0.4, 0.6, 0.8, 1.0.',
+  t:[0,.2,.4,.6,.8,1],
+  verdict:['Six clearly distinct shades, with equal steps between neighbours.','Shade shows tier rank; the frequency axis above is uneven, and that is fine.']}
+];
+
+const axis=`<div class="axis">${[['0',2],['<5%',5],['5–10',5],['10–30%',20],['30 – <100%',66],['100',2]].map(([l,w])=>`<div style="flex:${w}">${l}</div>`).join('')}</div>`;
+
+const fig=o=>{
+ if(!o.t){
+  return `<div class="fig"><div class="lab"><span>frequency 0%</span><span>100%</span></div>${axis}
+  <svg class="links" viewBox="0 0 100 70" preserveAspectRatio="none">${[0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1].map(x=>`<line x1="${x*100}" y1="0" x2="${x*100}" y2="70"/>`).join('')}</svg>
+  <div class="ramp"></div><div class="lab"><span>t = 0</span><span>t = 1</span></div></div>`;
+ }
+ const clash=new Set(o.t.map((v,i)=>o.t.indexOf(v)!==i?[o.t.indexOf(v),i]:[]).flat());
+ return `<div class="fig"><div class="lab"><span>frequency 0%</span><span>100%</span></div>${axis}
+ <svg class="links" viewBox="0 0 100 70" preserveAspectRatio="none">${tiers.map((tr,i)=>`<line class="${clash.has(i)?'clash':''}" x1="${tr.fx*100}" y1="0" x2="${o.t[i]*100}" y2="70"/>`).join('')}</svg>
+ <div class="ramp">${o.t.map(t=>`<b style="left:${t*100}%"></b>`).join('')}</div><div class="lab"><span>t = 0</span><span>ramp (cetL12)</span><span>t = 1</span></div>
+ <div class="sw">${tiers.map((tr,i)=>`<div><i style="background:${hex(o.t[i])}"></i>${tr.name}<br><span class="mute">t ${o.t[i]}</span></div>`).join('')}</div></div>`;
+};
+
+const nodes=o=>`<div class="nodes"><span class="mute">Example nodes:</span>${samples.map(f=>`<span><i style="background:${hex(o.t?o.t[tierOf(f)]:f)}"></i>${Math.round(f*100)}%</span>`).join('')}</div>`;
+
+document.getElementById('opts').innerHTML=opts.map(o=>`<section class="opt band" id="${o.id}"><div class="wrap">
+ <div class="head"><h2>${o.title}</h2><span class="tag ${o.tag[0]}">${o.tag[1]}</span></div>
+ <p>${o.rule}</p>${fig(o)}${nodes(o)}
+ <ul class="verdict">${o.verdict.map(v=>`<li>${v}</li>`).join('')}</ul></div></section>`).join('');
+}
+</script>
+</body>
+</html>
