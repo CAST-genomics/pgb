@@ -1,12 +1,12 @@
 # ENST Transcript IDs and Gene Names
 
-**Status:** Pending. Tracked in [issue #177](https://github.com/CAST-genomics/pgb/issues/177) (part of [#171](https://github.com/CAST-genomics/pgb/issues/171)). Blocked: the collaborator is still choosing the tool or source for the ENST → gene-name translation. Update this note when the work lands.
+**Status:** Done. Requested in [issue #177](https://github.com/CAST-genomics/pgb/issues/177) (part of [#171](https://github.com/CAST-genomics/pgb/issues/171)) and shipped in [#198](https://github.com/CAST-genomics/pgb/issues/198). The HPRC assembly annotation tracks now label features with **gene symbols** looked up in a static GENCODE v48 table. The terms *gene symbol* and *feature label* are defined in `CONTEXT.md`.
 
 A plain-language explainer for issue #177, written for a developer who isn't a biologist.
 
-## What the issue asks for
+## What the issue asked for
 
-The gene annotation track for HPRC **assemblies** labels each feature with an ENST transcript ID, such as `ENST00000380152`. The **hg38** track shows gene names, such as *BRCA2*. Issue #177 asks for the assembly track to show gene names too, so it reads like the hg38 track.
+The gene annotation track for HPRC **assemblies** labelled each feature with an ENST transcript ID, such as `ENST00000380152`. The **hg38** track shows gene symbols, such as *BRCA2*. Issue #177 asked for the assembly track to show gene symbols too, so it reads like the hg38 track.
 
 In the collaborator's words (#171): *"The assembly gene annotation currently only has the ENST codes. Ideally we'd like to translate them into gene names to make them easier to interpret."*
 
@@ -16,24 +16,31 @@ In the collaborator's words (#171): *"The assembly gene annotation currently onl
 - **A transcript** is one particular reading of that recipe. Cells can include or skip different sections (exons) of the same gene, so one gene can produce several versions, the way one recipe can have a "with nuts" and a "without nuts" version. Each version is a transcript.
 - **An ENST ID** is the catalog number the Ensembl database gives a transcript. It's precise and machine-friendly, but you can't tell which gene it belongs to just by reading it. It's like a book's ISBN versus its title.
 
-The relationship is one-to-many: one gene name can have many ENST IDs. Ensembl also numbers genes, with IDs that start `ENSG`. The usual chain is **ENST (transcript) → ENSG (gene) → gene symbol**.
+The relationship is one-to-many: one gene symbol can have many ENST IDs. Ensembl also numbers genes, with IDs that start `ENSG`. The usual chain is **ENST (transcript) → ENSG (gene) → gene symbol**.
 
 For background on the annotation databases behind these IDs (Ensembl/GENCODE vs. RefSeq), see [refseq-and-gencode.md](./refseq-and-gencode.md).
 
-## Provisional acceptance criteria (from #177)
+## What was built
 
-1. **Assembly annotation features show a gene name, and the ENST ID is still reachable**, for example in a tooltip. The ID is still the unambiguous identifier. Several transcripts share one gene name, so the name alone doesn't say which version a feature is.
-2. **The translation source is documented.** There's no built-in conversion, only lookup tables published by reference databases (Ensembl, GENCODE, HGNC). These tables change between releases, and the browser paper will need to say which source and version was used. That choice is what the collaborator is still deciding.
+- **Source.** GENCODE release 48's HGNC metadata file, [`gencode.v48.metadata.HGNC.gz`](https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.metadata.HGNC.gz). It pairs each Ensembl transcript ID with its gene's HGNC-approved symbol.
+- **Why v48.** The assembly tracks come from CAT v1.1 annotations, which projected GENCODE v48 onto each HPRC assembly. The transcript IDs on the tracks are v48 IDs, so one v48 table covers all 460 assemblies and no BigBed had to be rebuilt.
+- **The table.** `public/feature-labels/gencode-v48-enst-symbol.tsv.gz` holds 289,534 transcripts mapped to 41,075 gene symbols. `scripts/build-feature-label-table.sh` builds it, and its header documents the file format. Rebuilding the same release produces an identical file.
+- **Use at runtime.** Each assembly track in the assembly registry opts in with `"featureLabels": "gencode-v48"`. The browser loads the table once per session and relabels features as they load. See `src/featureLabels.ts`.
 
-## Things to consider when it unblocks
+## How the acceptance criteria were met
 
-- **Check the GFF3 files first.** The assembly tracks come from the HPRC CAT annotation GFF3 files listed in the assembly registry (see [custom-assemblies/](./custom-assemblies/)). GFF3 features often carry a `gene_name`, `Name` or `Parent` attribute next to the transcript ID. If the name is already there, the fix may be choosing which attribute to display, with no outside lookup at all. *Not yet verified: no CAT GFF3 file is checked into the repo.*
-- **Possible translation sources**, if the files don't carry names:
-  - a GENCODE/Ensembl annotation file for the matching release, whose transcript records include the gene name, used as a static lookup table;
-  - the Ensembl REST API (`rest.ensembl.org`), looking up a transcript ID to find its parent gene;
-  - the services listed in [gene-name-lookup-services.md](./gene-name-lookup-services.md). That note covers the opposite direction (gene symbol → locus), but several of the same services (Ensembl, MyGene.info, HGNC) also handle ID → symbol.
+1. **Features show a gene symbol, and the ENST ID is still reachable.** The original ID is kept on each feature as `transcriptId`.
+2. **The translation source is documented.** It's GENCODE release 48, from the HGNC metadata file above. The table's filename carries the release number.
 
-  A static table built once and shipped with the data is easier to cite in a paper and works offline. A live API is easier to keep current but adds a network dependency to the track.
-- **Version suffixes.** ENST IDs often carry a version, as in `ENST00000380152.8`. A lookup table may key on the bare ID or on the versioned one, so matching needs to handle both.
-- **Repeated labels.** Once features show gene names, several overlapping transcripts of one gene will all read *BRCA2*. This interacts with the other #171 annotation request: render overlapping hg38 genes on two lines, the way IGV does. It may make sense to design the two together.
-- **The bidirectional mapping.** Renaming labels doesn't change coordinates, so the 1D track ↔ 3D graph mapping (CLAUDE.md) shouldn't be affected. Check that hover feedback on the track still shows the ID somewhere.
+## Open questions resolved along the way
+
+- **The GFF3 files don't carry usable symbols.** The CAT GFF3 has no `Name` attribute, and its `gene_name` holds an `ENSG…` ID whenever a gene has no symbol. That ruled out simply displaying a different attribute.
+- **Static table, not a live API.** A table built once is easy to cite in the paper, works offline, and adds no network dependency to the track.
+- **Version suffixes.** Matching ignores the version and CAT's copy suffix, so `ENST00000380152.8` and `ENST00000640911.1_14` both match.
+
+## Known limitations
+
+- **Some features keep their transcript ID.** Genes with no HGNC symbol (many lncRNAs and pseudogenes) aren't in the table, and neither are CAT's novel `HG…_T…` transcripts. If the table fails to load, every feature keeps its ID.
+- **Repeated labels.** Overlapping transcripts of one gene now share a label: ENST00000380152 and ENST00000544455 both read *BRCA2*. This interacts with the other #171 request, drawing overlapping genes on separate rows the way IGV does.
+- **The bidirectional mapping is unaffected.** Relabelling doesn't change coordinates, so the 1D track ↔ 3D graph mapping (CLAUDE.md) still holds.
+- **Moving to a new GENCODE release.** If the assembly annotations move to a newer release, rebuild the table with that release number and point the registry at the new table. The build script's header gives the steps.
