@@ -75,7 +75,7 @@ sequenceDiagram
   Bus->>Look: handleSelectionEvent(data, 'superpopulation')
   loop for each node mesh
     Look->>Service: frequency.superpopulation['EAS']
-    Look->>Look: frequencyToColorContinuous(f)
+    Look->>Look: cetL12.color(frequencyTierRampPosition(f))
     Look->>Scene: material.uniforms.diffuse = color
   end
 ```
