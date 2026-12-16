@@ -12,8 +12,9 @@ export interface FrequencyTierKeyEntry {
  * for a named range that can't be read off the color alone.
  *
  * HeatmapLook's panel, like the population breakdown: it draws the entries it is
- * given and holds no opinion about when to show — HeatmapLook decides that. Read
- * only, so it lets the pointer through to the graph beneath it.
+ * given and holds no opinion about when to show — HeatmapLook decides that. Like
+ * the breakdown it lives on `document.body`, outside the 3D container, so pointer
+ * events on it never reach the raycaster.
  */
 export class FrequencyTierKey {
 

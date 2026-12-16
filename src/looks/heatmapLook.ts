@@ -135,11 +135,11 @@ class HeatmapLook extends Look {
         if (frequency === undefined) return undefined
         const tiers = HeatmapLook.FREQUENCY_TIERS
         const position = tiers.findIndex(tier => tierHolds(tier, frequency))
-        return position < 0 ? undefined : HeatmapLook.tierRampPosition(position)
+        return position < 0 ? undefined : HeatmapLook.rampPositionOfTierAt(position)
     }
 
     /** The shade of the tier at `position` in FREQUENCY_TIERS. */
-    private static tierRampPosition(position: number): number {
+    private static rampPositionOfTierAt(position: number): number {
         return position / (HeatmapLook.FREQUENCY_TIERS.length - 1)
     }
 
@@ -147,11 +147,11 @@ class HeatmapLook extends Look {
      * The frequency-tier key: one entry per tier, lowest first, each with its
      * range as a label ("30 – <100%") and the color its nodes are painted.
      */
-    static frequencyTierKey(): FrequencyTierKeyEntry[] {
+    static frequencyTierKeyEntries(): FrequencyTierKeyEntry[] {
         const tiers = HeatmapLook.FREQUENCY_TIERS
         return tiers.map((tier, position) => ({
             label: tierLabel(tier, tiers[position - 1]),
-            color: cetL12.color(HeatmapLook.tierRampPosition(position)),
+            color: cetL12.color(HeatmapLook.rampPositionOfTierAt(position)),
         }))
     }
 
@@ -217,11 +217,11 @@ class HeatmapLook extends Look {
 
     /**
      * The key, built on first use from the same tier table that paints the nodes.
-     * Lower left of the graph area, clear of the breakdown, which opens upper right.
+     * Where it sits on screen is its stylesheet's business (_frequencyTierKey.scss).
      */
     private showTierKey(): void {
         if (!this.tierKey) {
-            this.tierKey = new FrequencyTierKey(HeatmapLook.frequencyTierKey(), this.graphContainer ?? undefined)
+            this.tierKey = new FrequencyTierKey(HeatmapLook.frequencyTierKeyEntries())
         }
         this.tierKey.show()
     }

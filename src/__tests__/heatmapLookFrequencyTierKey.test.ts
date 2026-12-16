@@ -13,10 +13,10 @@ import HeatmapLook from '../looks/heatmapLook.ts'
 import { cetL12 } from '../utils/color/color-ramps.js'
 import eventBus from '../utils/eventBus.ts'
 
-describe('HeatmapLook.frequencyTierKey — the key built from the tier table', () => {
+describe('HeatmapLook.frequencyTierKeyEntries — the key built from the tier table', () => {
 
     it('labels the six tiers with their ranges, lowest first', () => {
-        expect(HeatmapLook.frequencyTierKey().map(entry => entry.label)).toEqual([
+        expect(HeatmapLook.frequencyTierKeyEntries().map(entry => entry.label)).toEqual([
             '0%',
             '>0 – <5%',
             '5 – <10%',
@@ -27,7 +27,7 @@ describe('HeatmapLook.frequencyTierKey — the key built from the tier table', (
     })
 
     it('gives each swatch its tier\'s shade: evenly spaced along the ramp, as the nodes are painted (#207)', () => {
-        expect(HeatmapLook.frequencyTierKey().map(entry => entry.color.getHexString())).toEqual(
+        expect(HeatmapLook.frequencyTierKeyEntries().map(entry => entry.color.getHexString())).toEqual(
             [0, 0.2, 0.4, 0.6, 0.8, 1].map(t => cetL12.color(t).getHexString()))
     })
 })
@@ -47,7 +47,7 @@ describe('HeatmapLook — one tier table drives both the key and the painting', 
             { exactly: 1 },
         ]
 
-        expect(HeatmapLook.frequencyTierKey().map(entry => entry.label).slice(3)).toEqual([
+        expect(HeatmapLook.frequencyTierKeyEntries().map(entry => entry.label).slice(3)).toEqual([
             '10 – <50%', '50 – <100%', '100%',
         ])
         expect(HeatmapLook.frequencyTierRampPosition(0.40)).toBeCloseTo(0.6, 10)
@@ -82,7 +82,7 @@ describe('HeatmapLook — the frequency-tier key on screen', () => {
         eventBus.publish('population:selected', { acronym: 'CHS' })
 
         expect(isShown()).toBe(true)
-        expect(labels()).toEqual(HeatmapLook.frequencyTierKey().map(entry => entry.label))
+        expect(labels()).toEqual(HeatmapLook.frequencyTierKeyEntries().map(entry => entry.label))
         expect(labels()[0]).toBe('0%')
     })
 
