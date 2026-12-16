@@ -196,7 +196,7 @@ pipeline stays simple. Base class in `src/looks/look.ts`.
 
 The two concrete Looks. `NodeEmphasisLook` owns the emphasized /
 de-emphasized partitioning driven by the Assembly and PCLAI widgets,
-and the PCLAI view's third state, **absent**. `HeatmapLook` owns continuous frequency coloring for the
+and the PCLAI view's third state, **absent**. `HeatmapLook` owns **frequency tier** coloring for the
 Population widget.
 
 ### one Look per Scene

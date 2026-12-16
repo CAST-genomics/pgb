@@ -2,8 +2,7 @@ import * as THREE from 'three';
 import Look from "./look.ts"
 import {assemblyMetadataService } from "../assemblyMetadataService.ts"
 import {frequencyAnalysisService} from "../frequencyAnalysisService.js"
-import {frequencyToColorContinuous} from "../utils/color/tufteHeatmapColors.js"
-import { ylGnBu, ylOrRd, blues, devon, cetL12 } from "../utils/color/color-ramps.js"
+import { cetL12 } from "../utils/color/color-ramps.js"
 import RibbonMaterialFactory from "../ribbonMaterialFactory.js"
 import { PopulationBreakdown } from "../populationBreakdown.ts"
 
@@ -80,6 +79,35 @@ class HeatmapLook extends Look {
     static BREAKDOWN_MARK_WIDTH_PIXELS = Look.NODE_LINE_WIDTH_PIXELS + 3
     static BREAKDOWN_MARGIN_PX = 12
 
+    /**
+     * Frequency tiers (CONTEXT.md), lowest first. A frequency belongs to the
+     * first tier whose test it passes, so the order of the rows matters. Each
+     * tier paints one shade: tiers are spaced evenly along the ramp
+     * (t = position ÷ (count − 1)), not placed at their cutoffs, so
+     * neighbouring tiers stay distinguishable. Rationale:
+     * notes/ui/color/frequency-tier-shades.html. Moving a cutoff is a one-line
+     * edit here.
+     */
+    static FREQUENCY_TIERS: ReadonlyArray<(frequency: number) => boolean> = [
+        f => f === 0,       // in no one
+        f => f < 0.05,
+        f => f < 0.10,
+        f => f < 0.30,
+        f => f < 1,
+        f => f === 1,       // in everyone
+    ]
+
+    /**
+     * Ramp position t ∈ [0, 1] of the frequency tier `frequency` falls in, or
+     * undefined when there is no frequency (or it lies outside every tier).
+     */
+    static frequencyTierRampPosition(frequency: number | undefined): number | undefined {
+        if (frequency === undefined) return undefined
+        const tiers = HeatmapLook.FREQUENCY_TIERS
+        const position = tiers.findIndex(inTier => inTier(frequency))
+        return position < 0 ? undefined : position / (tiers.length - 1)
+    }
+
     raycastService: NodeClickSource | undefined
     graphContainer: HTMLElement | null
     private breakdown: PopulationBreakdown | null = null
@@ -107,19 +135,21 @@ class HeatmapLook extends Look {
         this.selectedPopulationAcronym = eventType === 'population' ? acronym : null
         this.breakdown?.setSelectedPopulation(this.selectedPopulationAcronym)
 
+        const defaultColor = new THREE.Color(Look.DEFAULT_NODE_COLOR)
         this.paintNodes(nodeName => {
             const { frequency } = this.genomicService.nodeMetadata.get(nodeName)
 
-            let rawFrequency
+            let rawFrequency: number | undefined
             if (eventType === 'superpopulation') {
                 rawFrequency = frequency.superpopulation[ acronym ]
             } else if (eventType === 'population') {
                 rawFrequency = frequency.population[ acronym ]
             }
 
-            // const color = frequencyToColorContinuous(rawFrequency)
-            // Guard: ramp.color(undefined) indexes rgbStops[NaN] and throws.
-            return cetL12.color(rawFrequency ?? 0)
+            // No frequency is not 0%: the 0% tier claims the node is in no one,
+            // so a node without an entry wears the default color, not that shade.
+            const t = HeatmapLook.frequencyTierRampPosition(rawFrequency)
+            return t === undefined ? defaultColor : cetL12.color(t)
         })
     }
 

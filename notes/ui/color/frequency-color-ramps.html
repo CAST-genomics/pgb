@@ -193,7 +193,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 <p>HeatmapLook uses <code>blues</code>. It used the continuous diverging ramp until November 2026, when the request came to show frequency with one color rather than two opposed ones.</p>
 
-<p>The three sequential ramps are ColorBrewer 2.0 schemes, by Brewer, Harrower and Sheesley, and live in <code>src/utils/color/color-ramps.js</code>. The two diverging ramps were designed for PGB and live in <code>src/utils/color/tufteHeatmapColors.js</code>; <code>notes/ui/color/heatmap-color-notes.md</code> gives the reasoning behind them. The midpoint was darkened from <code>#f6f6f6</code> to <code>#cccccc</code> for legibility.</p>
+<p>The three sequential ramps are ColorBrewer 2.0 schemes, by Brewer, Harrower and Sheesley, and live in <code>src/utils/color/color-ramps.js</code>. The two diverging ramps were designed for PGB and lived in <code>src/utils/color/tufteHeatmapColors.js</code>, deleted in PR #210 once nothing used it (it is in git history before that PR); <code>notes/ui/color/heatmap-color-notes.md</code> gives the reasoning behind them. The midpoint was darkened from <code>#f6f6f6</code> to <code>#cccccc</code> for legibility.</p>
 
 <h2 id="lightness">How dark each one gets</h2>
 
@@ -345,21 +345,13 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     <tr><th></th><td><code>ramp.css(t)</code></td><td><code>"rgb(r,g,b)"</code></td></tr>
     <tr><th></th><td><code>ramp.rgb(t)</code></td><td><code>[r, g, b]</code>, each 0 to 255, untagged</td></tr>
     <tr><th></th><td><code>ramp.classify(v, [min, max], n)</code></td><td>The hex of <code>v</code>’s bucket, out of <code>n</code></td></tr>
-    <tr><th>Diverging, continuous</th><td><code>frequencyToColorContinuous(t)</code></td><td><code>THREE.Color</code></td></tr>
-    <tr><th>Diverging, five steps</th><td><code>frequencyToColorDiscrete(t)</code></td><td><code>THREE.Color</code>, one of five shared instances</td></tr>
   </tbody>
 </table>
 </div>
 
 <aside class="note">Never hand <code>ramp.rgb(t)</code> to <code>setRGB</code> as it is. The values are 0 to 255 instead of 0 to 1, and untagged values are taken as linear, so the color comes out wrong twice.</aside>
 
-<p>HeatmapLook colors each node with:</p>
-
-<pre><code>const color = blues.color(rawFrequency ?? 0)</code></pre>
-
-<p>The <code>?? 0</code> matters. A node with no frequency for the selected population has <code>undefined</code>, and a ColorBrewer ramp given <code>undefined</code> throws, which would stop the remaining nodes from being colored. With the guard, such a node is drawn as 0%.</p>
-
-<p><code>frequencyToColorDiscrete</code> returns one of five shared <code>THREE.Color</code> instances, so a Look must <code>copy</code> it and never change it in place. HeatmapLook already copies.</p>
+<p>Since PR #210, HeatmapLook paints each node by <b>frequency tier</b>: it maps the frequency to one of six evenly spaced positions and calls <code>cetL12.color(t)</code>. A ramp given <code>undefined</code> throws, so a node with no frequency for the selection is not sent to the ramp; it keeps the default node color. <code>notes/ui/color/frequency-tier-shades.html</code> explains the tiers.</p>
 
 <p>To change ramps, change the one call in <code>HeatmapLook.handleSelectionEvent</code>. To let the user choose, make the ramp a parameter of HeatmapLook, rather than choosing it outside the Look.</p>
 
