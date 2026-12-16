@@ -246,6 +246,14 @@ clicking another node changes which node it describes. The selected
 population's row stands out. Hovering a node never shows it.
 _Avoid_: population tooltip, population table
 
+### frequency tier
+
+One of the fixed frequency ranges the Population widget heatmap paints in a
+single shade, such as "present in everyone" (100%) or "absent" (0%). The
+tiers are ordered, and neighbouring tiers get neighbouring shades of one
+ramp. A shade says which tier a node is in, not its exact frequency.
+_Avoid_: band (a tube-map term), bin, bucket, chunk, interval
+
 ### Walk mode / Subgraph mode
 
 The Assembly widget's two emphasis targets. *Subgraph* (the default)
