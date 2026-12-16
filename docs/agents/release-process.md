@@ -5,7 +5,7 @@ this repo — a release is a **git tag**, a **release page**, a **version in `pa
 that agrees with both, and the **`release` branch** moved forward to that same commit.
 
 Releases so far: `v2.5.0`, `v2.6.0`, `v2.7.0`, `v2.8.0`, `v2.8.1`, `v2.8.3`, `v2.9.0`,
-`v2.9.1`, `v2.10.0`. The tag is the version with a leading `v`.
+`v2.9.1`, `v2.10.0`, `v2.10.1`, `v2.11.0`. The tag is the version with a leading `v`.
 
 Two gaps in that ladder are worth knowing, because both illustrate rules stated below.
 
