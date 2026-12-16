@@ -33,7 +33,9 @@ vi.mock('../qtl/qtlSelections.js', () => ({
 }))
 
 vi.mock('../rendering/featureRenderer.js', () => ({
-    default: class MockFeatureRenderer {},
+    default: class MockFeatureRenderer {
+        constructor(config) { this.config = config }
+    },
 }))
 
 import GenomeLibrary from '../genome/genomeLibrary.js'
@@ -162,5 +164,18 @@ describe('GenomeLibrary feature labels', () => {
         expect(withFeatureLabels).not.toHaveBeenCalled()
         expect(await geneFeatureSource.getFeatures({})).toEqual(
             [{ name: 'ENST00000327669.5' }, { name: 'HG01081_pat_T0000123' }])
+    })
+})
+
+describe('GenomeLibrary label field', () => {
+
+    it('passes the track labelField to the gene renderer (hs1 labels genes by geneName2)', async () => {
+        const config = { id: 'hs1', tracks: [{ name: 'RefSeq All', url: 'https://example.com/ncbiRefSeq.bb', format: 'biggenepred', labelField: 'geneName2' }] }
+        getGenomeConfig.mockReturnValue(config)
+        Genome.createGenome.mockResolvedValue({ config })
+
+        const { geneRenderer } = await new GenomeLibrary().getGenomePayload('CHM13')
+
+        expect(geneRenderer.config.labelField).toBe('geneName2')
     })
 })

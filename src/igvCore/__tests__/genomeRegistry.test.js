@@ -22,6 +22,7 @@ import { initialize as initCustom } from '../genome/customRegistrySource.js'
 const fixtureGenomes = [
     { id: 'hg38', name: 'Human (GRCh38/hg38)', twoBitURL: 'https://example.com/hg38.2bit', tracks: [] },
     { id: 'mm39', name: 'Mouse (GRCm39/mm39)', twoBitURL: 'https://example.com/mm39.2bit', tracks: [] },
+    { id: 'hs1', name: 'Human (T2T CHM13-v2.0/hs1)', twoBitURL: 'https://example.com/hs1.2bit', tracks: [] },
 ]
 
 beforeEach(() => {
@@ -101,6 +102,12 @@ describe('genomeRegistry', () => {
             await initializeGenomeRegistry()
 
             expect(getGenomeConfig('GRCh38')).toEqual(fixtureGenomes[0])
+        })
+
+        it('getGenomeConfig resolves the pangenome reference name CHM13 to hs1', async () => {
+            await initializeGenomeRegistry()
+
+            expect(getGenomeConfig('CHM13')).toEqual(fixtureGenomes[2])
         })
 
         it('getGenomeConfig resolves GRCm39 alias to mm39', async () => {

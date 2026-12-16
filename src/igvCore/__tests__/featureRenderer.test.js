@@ -189,3 +189,22 @@ describe('FeatureRenderer — characterization', () => {
         })
     })
 })
+
+describe('FeatureRenderer — label field', () => {
+
+    const feature = { name: 'NM_005228.5', geneName2: 'EGFR', start: 100, end: 200, row: 0 }
+
+    function drawnLabels(renderer) {
+        const { ctx, calls } = createRecordingContext()
+        renderer.renderFeatureLabel(ctx, feature, 100, 200, 10, { viewportWidth: 1000, rowLastLabelX: [] })
+        return calls.filter(c => c.method === 'fillText').map(c => c.args[0])
+    }
+
+    it('labels a feature by its name when no labelField is configured', () => {
+        expect(drawnLabels(createRenderer())).toEqual(['NM_005228.5'])
+    })
+
+    it('labels a feature by the configured labelField', () => {
+        expect(drawnLabels(createRenderer({ labelField: 'geneName2' }))).toEqual(['EGFR'])
+    })
+})
