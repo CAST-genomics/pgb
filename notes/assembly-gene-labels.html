@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assembly gene labels</title>
+<meta name="claude:search" content="A one-page note explaining where the gene names on the assembly gene annotation track come from and how they are applied. It shows a three-step flow from the GENCODE release 48 source file to a lookup table to the track labels, followed by short sections on coverage, edge cases and citation. Reads like a briefing sheet or data provenance note.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#111111,#ededed);--soft:light-dark(#555555,#a8a8a8);--teal:light-dark(#0b5f8a,#6cb4dd);--claret:light-dark(#111111,#ffffff);--card:light-dark(#f4f4f4,#1e1e1e);--line:light-dark(#dddddd,#333333)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1040px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0 0 14px}
+h2{font-weight:800;font-size:20px;line-height:1.2;margin:0 0 8px}
+p{margin:0 0 10px;max-width:68ch}
+.lede{font-size:17px;color:var(--soft);max-width:62ch}
+code{font-size:.92em;overflow-wrap:anywhere}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:stretch;margin-top:28px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.step b{display:block;font-size:13px;color:var(--teal);font-weight:600;margin-bottom:4px}
+.step h3{margin:0 0 8px;font-size:19px;font-weight:800;line-height:1.2}
+.step p{font-size:15px;margin:0;color:var(--soft)}
+.big{font-size:30px;font-weight:800;color:var(--ink);line-height:1;display:block;margin:6px 0 2px}
+.arrow{align-self:center;color:var(--teal);font-size:26px;font-weight:800}
+.ex{margin-top:10px;font-size:14px;border-collapse:collapse;width:100%}
+.ex th{text-align:left;font-weight:600;font-size:13px;color:var(--soft);padding:0 10px 4px 0;border-bottom:1px solid var(--line)}
+.ex td{padding:5px 10px 0 0;color:var(--soft);overflow-wrap:anywhere}
+.ex em{font-style:normal;font-weight:800;color:var(--claret)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 40px}
+.rule{border-top:2px solid var(--ink)}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}
+.cite{background:var(--card);border-left:4px solid var(--teal);padding:14px 16px;border-radius:4px;font-size:15px}
+.bar{display:flex;height:36px;border-radius:6px;overflow:hidden;margin:18px 0 8px;font-size:14px;font-weight:600}
+.bar span{display:flex;align-items:center;padding-inline:10px;white-space:nowrap;overflow:hidden}
+.b1,.k1{background:var(--teal);color:var(--bg)}.b2,.k2{background:var(--line)}.b3,.k3{background:var(--soft)}
+.key{font-size:14px;color:var(--soft);display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.sub{font-size:18px;font-weight:800;margin:28px 0 8px}
+h4{font-size:16px;font-weight:800;margin:0 0 8px;line-height:1.3}
+h4 .big{font-size:26px;margin:0 0 4px}
+.note{font-size:14px;color:var(--soft);margin-top:24px}
+@media(max-width:760px){.flow{grid-template-columns:minmax(0,1fr)}.arrow{transform:rotate(90deg);justify-self:center;line-height:1}}
+</style>
+</head>
+<body>
+<section class="band">
+<div class="wrap">
+<h1>Assembly gene labels come from a fixed GENCODE v48 lookup table</h1>
+<p class="lede">The gene annotation track for HPRC assemblies now shows gene names such as BRCA2 where it used to show only Ensembl transcript IDs. The names come from one published reference file, turned into a table that ships with the browser. Nothing is looked up online while you browse.</p>
+
+<div class="flow" aria-label="Data flow">
+  <div class="step">
+    <b>Source</b>
+    <h3>GENCODE release 48</h3>
+    <p>The HGNC metadata file, which pairs every named transcript with its approved HGNC gene symbol.</p>
+  </div>
+  <div class="arrow" aria-hidden="true">→</div>
+  <div class="step">
+    <b>Lookup table</b>
+    <span class="big">289,534</span>
+    <p>transcripts mapped to 41,075 gene symbols, built once and bundled with the browser.</p>
+  </div>
+  <div class="arrow" aria-hidden="true">→</div>
+  <div class="step">
+    <b>Track labels</b>
+    <h3>All 460 assemblies</h3>
+    <table class="ex"><thead><tr><th>Label before</th><th>Label now</th></tr></thead><tbody><tr><td>ENST00000380152</td><td><em>BRCA2</em></td></tr><tr><td>ENST00000327669</td><td><em>FAM110C</em></td></tr></tbody></table>
+  </div>
+</div>
+</div>
+</section>
+
+<section class="band rule">
+<div class="wrap grid">
+  <div>
+    <h2>Why GENCODE v48</h2>
+    <p>The assembly annotations were made with CAT, which carried GENCODE v48 genes onto each HPRC assembly. The transcript IDs on the track are therefore v48 IDs, and the matching v48 file names them exactly. One table serves every assembly.</p>
+  </div>
+  <div>
+    <h2>How it is applied</h2>
+    <p>When an assembly track loads, each feature's transcript ID is looked up in the table. If a gene name is found, it becomes the label. The transcript ID is kept with the feature, so the exact transcript can still be identified.</p>
+  </div>
+  <div>
+    <h2>What keeps its transcript ID</h2>
+    <ul>
+      <li>Transcripts whose gene has no approved HGNC symbol: about 30% of GENCODE v48, mostly lncRNAs. See coverage below.</li>
+      <li>Novel transcripts that CAT predicted, which have no Ensembl ID.</li>
+      <li>Every feature, if the table can't be loaded: the track falls back to IDs.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Things to expect</h2>
+    <ul>
+      <li>One gene often has several transcripts, so neighbouring features can share a label. For example, ENST00000380152 and ENST00000544455 are both BRCA2.</li>
+      <li>Version numbers on IDs (the <code>.8</code> in <code>ENST00000380152.8</code>) are ignored when matching.</li>
+      <li>The hg38 track is unchanged. It already shows gene names from its own annotation.</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<section class="band rule">
+<div class="wrap">
+  <h2>Coverage: 70% of GENCODE v48 transcripts get a gene symbol</h2>
+  <p>Of the 385,669 transcripts in GENCODE v48, 268,307 are in the table and show a gene symbol. The other 117,362 keep their transcript ID as the label.</p>
+  <div class="bar" role="img" aria-label="70% labelled with a gene symbol, 28% with no gene symbol, 2% with a name that is not HGNC-approved">
+    <span class="b1" style="width:69.6%">70% gene symbol</span><span class="b2" style="width:28.5%">28% no symbol</span><span class="b3" style="width:1.9%"></span>
+  </div>
+  <p class="key"><i class="k1"></i>Gene symbol 268,307 <i class="k2"></i>No symbol exists 109,884 <i class="k3"></i>Name not HGNC-approved 7,478</p>
+
+  <h3 class="sub">Why the gaps exist</h3>
+  <p>The table only includes transcripts whose gene has an HGNC-approved symbol. HGNC, the HUGO Gene Nomenclature Committee, is the body that officially names human genes. A gene gets a symbol only after it has been studied enough to merit a name, so many genes in the reference catalogue are still unnamed. Showing a symbol only where HGNC approves one means no label is guessed.</p>
+  <div class="grid">
+    <div>
+      <h4><span class="big">109,884</span> transcripts: the gene has no symbol</h4>
+      <p>These genes are known only by an Ensembl gene ID (<code>ENSG…</code>). GENCODE itself uses that ID as their name.</p>
+      <ul>
+        <li>lncRNA: 102,230. Most long non-coding RNAs have never been named.</li>
+        <li>Pseudogenes: about 4,650.</li>
+        <li>Protein-coding genes not yet named: 1,268.</li>
+        <li>TEC, genes still to be confirmed: 1,017.</li>
+        <li>snoRNA and other small RNAs: a few hundred.</li>
+      </ul>
+    </div>
+    <div>
+      <h4><span class="big">7,478</span> transcripts: the name isn't HGNC-approved</h4>
+      <p>Mostly lncRNA (6,190) and misc_RNA (936). GENCODE gives these genes a name, but HGNC has not assigned that name to that gene, so they are left out to avoid mislabelling.</p>
+      <p>Example: GENCODE calls lncRNA gene <code>ENSG00000243902</code> "ELFN2", but HGNC assigns ELFN2 to a different, protein-coding gene, <code>ENSG00000166897</code>.</p>
+    </div>
+    <div>
+      <h4>Not counted: CAT's novel transcripts</h4>
+      <p>CAT also predicted transcripts on each assembly that aren't in GENCODE. They have IDs of the form <code>HG…_T…</code>, no Ensembl ID and no gene symbol, so they always keep their own ID.</p>
+    </div>
+  </div>
+  <p class="note">Counts compare the table with the transcript records of the GENCODE v48 main annotation file, <code>gencode.v48.annotation.gtf.gz</code>. The source file also lists about 21,000 transcripts from outside that file; they are in the table but don't affect these counts.</p>
+</div>
+</section>
+
+<section class="band rule">
+<div class="wrap">
+  <h2>For the paper</h2>
+  <p class="cite">Gene symbols for HPRC assembly annotations were assigned from GENCODE release 48 (file <code>gencode.v48.metadata.HGNC.gz</code>), which gives the HGNC-approved symbol for each Ensembl transcript.</p>
+  <p style="margin-top:14px;color:var(--soft);font-size:15px">Source data: <a href="https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.metadata.HGNC.gz" style="color:var(--teal)"><code>https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/gencode.v48.metadata.HGNC.gz</code></a><br>If the annotations move to a newer GENCODE release, the table is rebuilt from that release's file.</p>
+</div>
+</section>
+</body>
+</html>
