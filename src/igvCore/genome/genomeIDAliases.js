@@ -5,6 +5,7 @@
 const genomeIDAliases = new Map([
     ['GRCh38', 'hg38'],
     ['GRCh37', 'hg19'],
+    ['CHM13', 'hs1'],
     ['GRCm39', 'mm39'],
     ['GRCm38', 'mm10'],
     ['NCBI37', 'mm9'],
@@ -24,6 +25,7 @@ const genomeIDAliases = new Map([
 const genomeIDReverseAliases = new Map([
     ['hg38', 'GRCh38'],
     ['hg19', 'GRCh37'],
+    ['hs1', 'CHM13'],
     ['mm39', 'GRCm39'],
     ['mm10', 'GRCm38'],
     ['mm9', 'NCBI37'],

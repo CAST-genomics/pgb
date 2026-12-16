@@ -15,6 +15,7 @@ class FeatureRenderer {
         this.arrowSpacing = 30
         this.featureHeight = config.featureHeight || 14
         this.labelDisplayMode = config.labelDisplayMode
+        this.labelField = config.labelField
         this.type = config.type
         this.snpColors = config.type === "SNP" ? ['rgb(0,0,0)', 'rgb(0,0,255)', 'rgb(0,255,0)', 'rgb(255,0,0)'] : undefined
         this.colorBy = config.colorBy
@@ -246,7 +247,8 @@ class FeatureRenderer {
         try {
             ctx.save()
 
-            let name = feature.name
+            // As igv.js: a track's labelField names the feature property drawn as its label (hs1: geneName2).
+            let name = feature[this.labelField || 'name']
             if (name === undefined && feature.gene) name = feature.gene.name
             if (name === undefined) name = feature.id || feature.ID
             if (!name || name === '.') return

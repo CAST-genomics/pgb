@@ -38,7 +38,7 @@ class GenomeLibrary {
 
         const browser = { genome, qtlSelections: new QTLSelections() }
         const rendererFormat = trackFormat || "refgene"
-        const geneRendererConfig = { format: rendererFormat, type: "annotation", displayMode: "COLLAPSED", browser }
+        const geneRendererConfig = { format: rendererFormat, type: "annotation", displayMode: "COLLAPSED", labelField: refseqSelectTrackConfig.labelField, browser }
 
         const geneRenderer = new FeatureRenderer(geneRendererConfig)
 
