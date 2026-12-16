@@ -18,10 +18,10 @@ describe('HeatmapLook.frequencyTierKeyEntries — the key built from the tier ta
     it('labels the six tiers with their ranges, lowest first', () => {
         expect(HeatmapLook.frequencyTierKeyEntries().map(entry => entry.label)).toEqual([
             '0%',
-            '>0 – <5%',
-            '5 – <10%',
-            '10 – <30%',
-            '30 – <100%',
+            '0 – 5%',
+            '5 – 10%',
+            '10 – 30%',
+            '30 – 100%',
             '100%',
         ])
     })
@@ -48,7 +48,7 @@ describe('HeatmapLook — one tier table drives both the key and the painting', 
         ]
 
         expect(HeatmapLook.frequencyTierKeyEntries().map(entry => entry.label).slice(3)).toEqual([
-            '10 – <50%', '50 – <100%', '100%',
+            '10 – 50%', '50 – 100%', '100%',
         ])
         expect(HeatmapLook.frequencyTierRampPosition(0.40)).toBeCloseTo(0.6, 10)
     })

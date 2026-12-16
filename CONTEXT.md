@@ -257,7 +257,7 @@ _Avoid_: band (a tube-map term), bin, bucket, chunk, interval
 ### frequency-tier key
 
 The key to the **frequency tier** shades: one swatch per tier, lowest
-first, each labeled with its tier's range ("30 – <100%"). It is built from
+first, each labeled with its tier's range ("30 – 100%"). It is built from
 the same tier table that paints the nodes, and shows only while a
 population or superpopulation is selected.
 _Avoid_: legend, color bar, scale

@@ -82,15 +82,15 @@ function percent(frequency: number): string {
 }
 
 /**
- * A tier's range as the key shows it. A cutoff tier starts where the tier
- * before it ends: after an exact tier the bound is exclusive (">0 – <5%"),
- * after a cutoff tier it is inclusive ("5 – <10%").
+ * A tier's range as the key shows it: an exact tier is its value ("100%"); a
+ * cutoff tier runs from where the tier before it ends to its cutoff ("5 – 10%").
+ * No < or > signs: the key orders the tiers, and the exact 0% and 100% tiers
+ * sit at either end, which says where each boundary falls.
  */
 function tierLabel(tier: FrequencyTier, previous: FrequencyTier | undefined): string {
     if ('exactly' in tier) return `${percent(tier.exactly)}%`
-    if (!previous) return `<${percent(tier.below)}%`
-    const lower = 'exactly' in previous ? `>${percent(previous.exactly)}` : percent(previous.below)
-    return `${lower} – <${percent(tier.below)}%`
+    const lower = previous === undefined ? 0 : 'exactly' in previous ? previous.exactly : previous.below
+    return `${percent(lower)} – ${percent(tier.below)}%`
 }
 
 function isSingleMaterialMesh(object: THREE.Object3D): object is THREE.Mesh<THREE.BufferGeometry, THREE.Material> {
@@ -145,7 +145,7 @@ class HeatmapLook extends Look {
 
     /**
      * The frequency-tier key: one entry per tier, lowest first, each with its
-     * range as a label ("30 – <100%") and the color its nodes are painted.
+     * range as a label ("30 – 100%") and the color its nodes are painted.
      */
     static frequencyTierKeyEntries(): FrequencyTierKeyEntry[] {
         const tiers = HeatmapLook.FREQUENCY_TIERS
