@@ -1,0 +1,53 @@
+@use 'appleCrayonColors' as colors;
+
+// Frequency-tier key (#208; CONTEXT.md "frequency tier"). Pinned to the
+// viewport's lower left, under the widget buttons: clear of the population
+// breakdown, which opens upper right and grows to the viewport's bottom, and of
+// the widget card beside the buttons. Fixed rather than absolute because the
+// graph container runs below the viewport by the annotation track's height, so
+// its bottom edge is off-screen. Read only: the pointer passes through to the
+// graph beneath.
+// Type is no smaller than the breakdown's, dark on a white ground.
+
+.frequency-tier-key {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 10;
+  pointer-events: none;
+  user-select: none;
+
+  padding: 0.5rem 0.75rem;
+  background: #ffffff;
+  color: #212529;
+  border: 1px solid colors.$magnesium;
+  border-radius: 4px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+
+  font-size: 0.875rem;
+  line-height: 1.4;
+
+  &__title {
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  &__swatch {
+    flex: 0 0 auto;
+    width: 1.5rem;
+    height: 0.875rem;
+    // Keeps the palest tier visible against the white ground.
+    border: 1px solid colors.$magnesium;
+  }
+
+  &__label {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}

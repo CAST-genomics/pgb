@@ -5,6 +5,7 @@ import {frequencyAnalysisService} from "../frequencyAnalysisService.js"
 import { cetL12 } from "../utils/color/color-ramps.js"
 import RibbonMaterialFactory from "../ribbonMaterialFactory.js"
 import { PopulationBreakdown } from "../populationBreakdown.ts"
+import { FrequencyTierKey, type FrequencyTierKeyEntry } from "../frequencyTierKey.ts"
 
 /**
  * Parameter-binding events (the Look's "shader uniforms" — inputs that drive
@@ -65,6 +66,33 @@ interface BreakdownMark {
     nodeRenderOrder: number
 }
 
+/**
+ * One row of the frequency-tier table: a single exact frequency, or every
+ * frequency below `below` that an earlier row has not already claimed.
+ */
+type FrequencyTier = { exactly: number } | { below: number }
+
+function tierHolds(tier: FrequencyTier, frequency: number): boolean {
+    return 'exactly' in tier ? frequency === tier.exactly : frequency < tier.below
+}
+
+/** A frequency (0–1) as a percentage number, free of float noise: 0.3 → "30". */
+function percent(frequency: number): string {
+    return String(Number((frequency * 100).toFixed(4)))
+}
+
+/**
+ * A tier's range as the key shows it. A cutoff tier starts where the tier
+ * before it ends: after an exact tier the bound is exclusive (">0 – <5%"),
+ * after a cutoff tier it is inclusive ("5 – <10%").
+ */
+function tierLabel(tier: FrequencyTier, previous: FrequencyTier | undefined): string {
+    if ('exactly' in tier) return `${percent(tier.exactly)}%`
+    if (!previous) return `<${percent(tier.below)}%`
+    const lower = 'exactly' in previous ? `>${percent(previous.exactly)}` : percent(previous.below)
+    return `${lower} – <${percent(tier.below)}%`
+}
+
 function isSingleMaterialMesh(object: THREE.Object3D): object is THREE.Mesh<THREE.BufferGeometry, THREE.Material> {
     return (object as THREE.Mesh).isMesh === true && !Array.isArray((object as THREE.Mesh).material)
 }
@@ -80,21 +108,23 @@ class HeatmapLook extends Look {
     static BREAKDOWN_MARGIN_PX = 12
 
     /**
-     * Frequency tiers (CONTEXT.md), lowest first. A frequency belongs to the
-     * first tier whose test it passes, so the order of the rows matters. Each
-     * tier paints one shade: tiers are spaced evenly along the ramp
-     * (t = position ÷ (count − 1)), not placed at their cutoffs, so
+     * Frequency tiers (CONTEXT.md), lowest first. A tier is either one exact
+     * frequency or everything below a cutoff (and at or above the tier before
+     * it); a frequency belongs to the first tier that holds it, so the order of
+     * the rows matters. Each tier paints one shade: tiers are spaced evenly along
+     * the ramp (t = position ÷ (count − 1)), not placed at their cutoffs, so
      * neighbouring tiers stay distinguishable. Rationale:
-     * notes/ui/color/frequency-tier-shades.html. Moving a cutoff is a one-line
-     * edit here.
+     * notes/ui/color/frequency-tier-shades.html. The frequency-tier key is built
+     * from this table too, so moving a cutoff is a one-line edit here that
+     * changes the painting and the key together.
      */
-    static FREQUENCY_TIERS: ReadonlyArray<(frequency: number) => boolean> = [
-        f => f === 0,       // in no one
-        f => f < 0.05,
-        f => f < 0.10,
-        f => f < 0.30,
-        f => f < 1,
-        f => f === 1,       // in everyone
+    static FREQUENCY_TIERS: ReadonlyArray<FrequencyTier> = [
+        { exactly: 0 },     // in no one
+        { below: 0.05 },
+        { below: 0.10 },
+        { below: 0.30 },
+        { below: 1 },
+        { exactly: 1 },     // in everyone
     ]
 
     /**
@@ -104,14 +134,32 @@ class HeatmapLook extends Look {
     static frequencyTierRampPosition(frequency: number | undefined): number | undefined {
         if (frequency === undefined) return undefined
         const tiers = HeatmapLook.FREQUENCY_TIERS
-        const position = tiers.findIndex(inTier => inTier(frequency))
-        return position < 0 ? undefined : position / (tiers.length - 1)
+        const position = tiers.findIndex(tier => tierHolds(tier, frequency))
+        return position < 0 ? undefined : HeatmapLook.tierRampPosition(position)
+    }
+
+    /** The shade of the tier at `position` in FREQUENCY_TIERS. */
+    private static tierRampPosition(position: number): number {
+        return position / (HeatmapLook.FREQUENCY_TIERS.length - 1)
+    }
+
+    /**
+     * The frequency-tier key: one entry per tier, lowest first, each with its
+     * range as a label ("30 – <100%") and the color its nodes are painted.
+     */
+    static frequencyTierKey(): FrequencyTierKeyEntry[] {
+        const tiers = HeatmapLook.FREQUENCY_TIERS
+        return tiers.map((tier, position) => ({
+            label: tierLabel(tier, tiers[position - 1]),
+            color: cetL12.color(HeatmapLook.tierRampPosition(position)),
+        }))
     }
 
     raycastService: NodeClickSource | undefined
     graphContainer: HTMLElement | null
     private breakdown: PopulationBreakdown | null = null
     private breakdownMark: BreakdownMark | null = null
+    private tierKey: FrequencyTierKey | null = null
     private selectedPopulationAcronym: string | null = null
 
     constructor(name: string, config: any) {
@@ -134,6 +182,7 @@ class HeatmapLook extends Look {
 
         this.selectedPopulationAcronym = eventType === 'population' ? acronym : null
         this.breakdown?.setSelectedPopulation(this.selectedPopulationAcronym)
+        this.showTierKey()
 
         const defaultColor = new THREE.Color(Look.DEFAULT_NODE_COLOR)
         this.paintNodes(nodeName => {
@@ -160,9 +209,21 @@ class HeatmapLook extends Look {
     handleDeselectionEvent(): void {
         this.selectedPopulationAcronym = null
         this.breakdown?.setSelectedPopulation(null)
+        this.tierKey?.hide()
 
         const defaultColor = new THREE.Color(Look.DEFAULT_NODE_COLOR)
         this.paintNodes(() => defaultColor)
+    }
+
+    /**
+     * The key, built on first use from the same tier table that paints the nodes.
+     * Lower left of the graph area, clear of the breakdown, which opens upper right.
+     */
+    private showTierKey(): void {
+        if (!this.tierKey) {
+            this.tierKey = new FrequencyTierKey(HeatmapLook.frequencyTierKey(), this.graphContainer ?? undefined)
+        }
+        this.tierKey.show()
     }
 
     private paintNodes(colorForNode: (nodeName: string) => THREE.Color): void {
@@ -224,6 +285,7 @@ class HeatmapLook extends Look {
 
     deactivate(): void {
         this.closeBreakdown()
+        this.tierKey?.hide()
         this.selectedPopulationAcronym = null
         super.deactivate()
     }
@@ -234,6 +296,9 @@ class HeatmapLook extends Look {
 
         this.breakdown?.destroy()
         this.breakdown = null
+
+        this.tierKey?.destroy()
+        this.tierKey = null
     }
 
     /**
