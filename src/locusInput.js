@@ -4,6 +4,7 @@ import {searchFeatures} from "./igvCore/search/geneSearch.js"
 import {globals} from "./main.js"
 import eventBus from './utils/eventBus.ts'
 import { buildPangenomeURL } from './pangenomeURL.js'
+import { oversizedQueryAlert } from './querySizeLimit.ts'
 
 // Regular expressions for parsing genomic loci and URLs
 const LOCUS_PATTERN = { REGION: /^(chr[0-9XY]+):([0-9,]+)-([0-9,]+)$/i };
@@ -57,8 +58,7 @@ class LocusInput {
             // Then check if it's a locus
             const locus = this.processLocusInput(candidateInput);
             if (locus) {
-                eventBus.publish('locus:token', { token: `${locus.chr}-${locus.startBP}-${locus.endBP}` })
-                await this.ingestLocus(locus.chr, locus.startBP, locus.endBP);
+                await this.queryLocus(locus, `${locus.chr}-${locus.startBP}-${locus.endBP}`);
             } else {
                 // Finally try gene name search
                 let result
@@ -72,8 +72,7 @@ class LocusInput {
                 if (result) {
                     const { chr, start, end, name } = result
                     const token = (name || candidateInput).toUpperCase()
-                    eventBus.publish('locus:token', { token })
-                    await this.ingestLocus(chr, start, end);
+                    await this.queryLocus({ chr, startBP: start, endBP: end }, token, candidateInput.toUpperCase());
                 } else {
                     this.showError(`Invalid input format. Please enter a locus (e.g., chr1:25240000-25460000), gene name, URL, or local file (e.g., daz1.json or /public/daz1.json). Files should be placed in the public/ directory.`);
                 }
@@ -173,6 +172,25 @@ class LocusInput {
         this.inputElement.classList.add('is-invalid');
         this.errorDiv.textContent = message;
         this.errorDiv.style.display = 'block';
+    }
+
+    /**
+     * Load a locus the user asked for, unless it is over the maximum query size.
+     * The check comes before anything is published or cleared, so a refused query
+     * leaves the graph on screen untouched.
+     * @param {{chr: string, startBP: number, endBP: number}} locus
+     * @param {string} token - names this locus in exported filenames
+     * @param {string} [geneName] - set when the locus came from a gene lookup
+     */
+    async queryLocus(locus, token, geneName) {
+        const alert = oversizedQueryAlert(locus, geneName)
+        if (alert) {
+            this.sceneManager.showError(alert.detail, { headline: alert.headline, autoHide: false })
+            return
+        }
+
+        eventBus.publish('locus:token', { token })
+        await this.ingestLocus(locus.chr, locus.startBP, locus.endBP);
     }
 
     /**
@@ -278,8 +296,7 @@ class LocusInput {
             this.inputElement.value = urlParameter;
             locus = this.processLocusInput(this.inputElement.value);
             if (locus) {
-                eventBus.publish('locus:token', { token: `${locus.chr}-${locus.startBP}-${locus.endBP}` })
-                await this.ingestLocus(locus.chr, locus.startBP, locus.endBP);
+                await this.queryLocus(locus, `${locus.chr}-${locus.startBP}-${locus.endBP}`);
             } else {
                 // If it's not a valid locus, try treating it as a URL or local file
                 if (this.isUrl(urlParameter)) {
@@ -296,8 +313,7 @@ class LocusInput {
             this.inputElement.value = config.preload.locus;
             locus = this.processLocusInput(this.inputElement.value);
             if (locus) {
-                eventBus.publish('locus:token', { token: `${locus.chr}-${locus.startBP}-${locus.endBP}` })
-                await this.ingestLocus(locus.chr, locus.startBP, locus.endBP);
+                await this.queryLocus(locus, `${locus.chr}-${locus.startBP}-${locus.endBP}`);
             } else {
                 // If config locus is invalid, try treating it as a URL or local file
                 if (this.isUrl(config.preload.locus)) {
