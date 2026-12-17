@@ -33,6 +33,7 @@ class App {
     isTooltipEnabled: boolean | undefined
     tooltip!: HTMLElement
     pclaiChart: ReturnType<typeof mountPclaiChart>
+    errorTimer: ReturnType<typeof setTimeout> | undefined
 
     constructor(container: HTMLElement, frustumSize: number, pangenomeService: any, raycastService: any, genomicService: any, geometryManager: any, widgetService: any, genomeLibrary: any, sceneManager: any) {
         this.container = container
@@ -451,6 +452,9 @@ class App {
 
     clearCurrentData(): void {
 
+        // A new load is under way, so an alert about an earlier one is stale.
+        this.hideError()
+
         eventBus.publish('graph:clearing', {} as Record<string, never>)
 
         globals.annotationTrack.clear()
@@ -574,9 +578,12 @@ class App {
         }
     }
 
-    showError(message: string, options: { autoHide?: boolean } = {}): void {
-        const { autoHide = true } = options
-        console.error(message)
+    showError(message: string, options: { autoHide?: boolean, headline?: string } = {}): void {
+        const { autoHide = true, headline } = options
+        console.error(headline ? `${headline} ${message}` : message)
+
+        // An earlier alert's timer must not close this one.
+        clearTimeout(this.errorTimer)
 
         // Create or update error display
         let errorDiv = document.getElementById('pgb-drag-drop-error')
@@ -592,7 +599,12 @@ class App {
 
         const messageSpan = document.createElement('span')
         messageSpan.className = 'pgb-drag-drop-error__message'
-        messageSpan.textContent = message
+        if (headline) {
+            const headlineElement = document.createElement('strong')
+            headlineElement.textContent = headline
+            messageSpan.append(headlineElement, ' ')
+        }
+        messageSpan.append(message)
         errorDiv.appendChild(messageSpan)
 
         const dismissButton = document.createElement('button')
@@ -600,9 +612,7 @@ class App {
         dismissButton.type = 'button'
         dismissButton.setAttribute('aria-label', 'Dismiss')
         dismissButton.textContent = '×'
-        dismissButton.addEventListener('click', () => {
-            errorDiv!.classList.remove('show')
-        })
+        dismissButton.addEventListener('click', () => this.hideError())
         errorDiv.appendChild(dismissButton)
 
         errorDiv.classList.add('show')
@@ -610,12 +620,13 @@ class App {
         // Auto-hide after 5 seconds unless the caller opts out (e.g. a
         // dataset format error the user needs time to read).
         if (autoHide) {
-            setTimeout(() => {
-                if (errorDiv) {
-                    errorDiv.classList.remove('show')
-                }
-            }, 5000)
+            this.errorTimer = setTimeout(() => this.hideError(), 5000)
         }
+    }
+
+    hideError(): void {
+        clearTimeout(this.errorTimer)
+        document.getElementById('pgb-drag-drop-error')?.classList.remove('show')
     }
 
 }
