@@ -159,6 +159,7 @@ class HeatmapLook extends Look {
     graphContainer: HTMLElement | null
     private breakdown: PopulationBreakdown | null = null
     private breakdownMark: BreakdownMark | null = null
+    private tierKeyContainer: HTMLElement | null
     private tierKey: FrequencyTierKey | null = null
     private selectedPopulationAcronym: string | null = null
 
@@ -166,6 +167,7 @@ class HeatmapLook extends Look {
         super(name, config)
         this.raycastService = config.raycastService
         this.graphContainer = config.graphContainer ?? null
+        this.tierKeyContainer = config.tierKeyContainer ?? null
     }
 
     static createHeatmapLook(name: string, config: any): HeatmapLook {
@@ -182,7 +184,6 @@ class HeatmapLook extends Look {
 
         this.selectedPopulationAcronym = eventType === 'population' ? acronym : null
         this.breakdown?.setSelectedPopulation(this.selectedPopulationAcronym)
-        this.showTierKey()
 
         const defaultColor = new THREE.Color(Look.DEFAULT_NODE_COLOR)
         this.paintNodes(nodeName => {
@@ -209,21 +210,19 @@ class HeatmapLook extends Look {
     handleDeselectionEvent(): void {
         this.selectedPopulationAcronym = null
         this.breakdown?.setSelectedPopulation(null)
-        this.tierKey?.hide()
 
         const defaultColor = new THREE.Color(Look.DEFAULT_NODE_COLOR)
         this.paintNodes(() => defaultColor)
     }
 
     /**
-     * The key, built on first use from the same tier table that paints the nodes.
-     * Where it sits on screen is its stylesheet's business (_frequencyTierKey.scss).
+     * The key, built once from the same tier table that paints the nodes, into the
+     * Population panel's footer. The panel is up exactly while this Look is active,
+     * so the key needs no showing or hiding: it comes and goes with the panel.
      */
-    private showTierKey(): void {
-        if (!this.tierKey) {
-            this.tierKey = new FrequencyTierKey(HeatmapLook.frequencyTierKeyEntries())
-        }
-        this.tierKey.show()
+    private mountTierKey(): void {
+        if (this.tierKey || !this.tierKeyContainer) return
+        this.tierKey = new FrequencyTierKey(HeatmapLook.frequencyTierKeyEntries(), this.tierKeyContainer)
     }
 
     private paintNodes(colorForNode: (nodeName: string) => THREE.Color): void {
@@ -257,6 +256,8 @@ class HeatmapLook extends Look {
     activate(activeScene: THREE.Scene): void {
         super.activate(activeScene);
 
+        this.mountTierKey()
+
         this.subscribe('superpopulation:deselected', () => {
             this.handleDeselectionEvent()
         });
@@ -285,7 +286,6 @@ class HeatmapLook extends Look {
 
     deactivate(): void {
         this.closeBreakdown()
-        this.tierKey?.hide()
         this.selectedPopulationAcronym = null
         super.deactivate()
     }

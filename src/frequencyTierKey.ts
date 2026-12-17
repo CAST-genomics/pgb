@@ -11,50 +11,42 @@ export interface FrequencyTierKeyEntry {
  * labeled with its tier's range. Once the heatmap shades in tiers, a shade stands
  * for a named range that can't be read off the color alone.
  *
- * HeatmapLook's panel, like the population breakdown: it draws the entries it is
- * given and holds no opinion about when to show — HeatmapLook decides that. Like
- * the breakdown it lives on `document.body`, outside the 3D container, so pointer
- * events on it never reach the raycaster.
+ * It draws the entries HeatmapLook gives it into `parent`, the Population panel's
+ * footer. It has no visibility of its own: it is on screen whenever the panel is.
  */
 export class FrequencyTierKey {
 
     readonly element: HTMLElement
 
-    constructor(entries: FrequencyTierKeyEntry[], parent: HTMLElement = document.body) {
+    constructor(entries: FrequencyTierKeyEntry[], parent: HTMLElement) {
         this.element = document.createElement('div')
         this.element.className = 'frequency-tier-key'
-        this.element.style.display = 'none'
 
         const title = document.createElement('div')
         title.className = 'frequency-tier-key__title'
-        title.textContent = 'Frequency'
-        this.element.appendChild(title)
+        title.textContent = 'Key'
+
+        const tiers = document.createElement('div')
+        tiers.className = 'frequency-tier-key__tiers'
 
         for (const { label, color } of entries) {
-            const row = document.createElement('div')
-            row.className = 'frequency-tier-key__row'
-
-            const swatch = document.createElement('span')
-            swatch.className = 'frequency-tier-key__swatch'
-            swatch.style.backgroundColor = `#${color.getHexString()}`
+            const tier = document.createElement('div')
+            tier.className = 'frequency-tier-key__tier'
 
             const text = document.createElement('span')
             text.className = 'frequency-tier-key__label'
             text.textContent = label
 
-            row.append(swatch, text)
-            this.element.appendChild(row)
+            const swatch = document.createElement('span')
+            swatch.className = 'frequency-tier-key__swatch'
+            swatch.style.backgroundColor = `#${color.getHexString()}`
+
+            tier.append(text, swatch)
+            tiers.appendChild(tier)
         }
 
+        this.element.append(title, tiers)
         parent.appendChild(this.element)
-    }
-
-    show(): void {
-        this.element.style.display = ''
-    }
-
-    hide(): void {
-        this.element.style.display = 'none'
     }
 
     destroy(): void {
