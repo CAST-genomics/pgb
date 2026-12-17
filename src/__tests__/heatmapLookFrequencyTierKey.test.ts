@@ -54,19 +54,19 @@ describe('HeatmapLook — one tier table drives both the key and the painting', 
     })
 })
 
-describe('HeatmapLook — the frequency-tier key on screen', () => {
+describe('HeatmapLook — the frequency-tier key in the Population panel footer', () => {
 
     let look: HeatmapLook
+    let footer: HTMLElement
 
-    const key = () => document.querySelector('.frequency-tier-key') as HTMLElement | null
-    const isShown = () => key() !== null && key()!.style.display !== 'none'
-    const labels = () => [...key()!.querySelectorAll('.frequency-tier-key__label')].map(cell => cell.textContent)
+    const keys = () => document.querySelectorAll('.frequency-tier-key')
+    const texts = (selector: string) => [...footer.querySelectorAll(selector)].map(cell => cell.textContent)
 
     beforeEach(() => {
-        const scene = new THREE.Scene()
-        const genomicService = { nodeMetadata: new Map() }
-        look = new HeatmapLook('heatmapLook', { genomicService })
-        look.activate(scene)
+        footer = document.createElement('div')
+        document.body.appendChild(footer)
+        look = new HeatmapLook('heatmapLook', { genomicService: { nodeMetadata: new Map() }, tierKeyContainer: footer })
+        look.activate(new THREE.Scene())
     })
 
     afterEach(() => {
@@ -74,51 +74,27 @@ describe('HeatmapLook — the frequency-tier key on screen', () => {
         document.body.innerHTML = ''
     })
 
-    it('is hidden while nothing is selected', () => {
-        expect(isShown()).toBe(false)
+    it('is in the footer, titled Key, as soon as the Look is active, with nothing selected', () => {
+        expect(keys()).toHaveLength(1)
+        expect(texts('.frequency-tier-key__title')).toEqual(['Key'])
+        expect(texts('.frequency-tier-key__label')).toEqual(
+            HeatmapLook.frequencyTierKeyEntries().map(entry => entry.label))
     })
 
-    it('shows the six tiers, lowest first, while a population is selected', () => {
-        eventBus.publish('population:selected', { acronym: 'CHS' })
-
-        expect(isShown()).toBe(true)
-        expect(labels()).toEqual(HeatmapLook.frequencyTierKeyEntries().map(entry => entry.label))
-        expect(labels()[0]).toBe('0%')
-    })
-
-    it('shows while a superpopulation is selected', () => {
-        eventBus.publish('superpopulation:selected', { acronym: 'AFR' })
-        expect(isShown()).toBe(true)
-    })
-
-    it('hides on deselection, and comes back on the next selection', () => {
+    it('stays, as one key, through selection, deselection and reopening the panel', () => {
         eventBus.publish('population:selected', { acronym: 'CHS' })
         eventBus.publish('population:deselected', { population: {}, acronym: 'CHS' })
-        expect(isShown()).toBe(false)
-
         eventBus.publish('superpopulation:selected', { acronym: 'AFR' })
-        eventBus.publish('superpopulation:deselected', { superpopulation: {}, acronym: 'AFR' })
-        expect(isShown()).toBe(false)
-
-        eventBus.publish('population:selected', { acronym: 'YRI' })
-        expect(isShown()).toBe(true)
-    })
-
-    it('hides when the Look deactivates (leaving the Population widget), and comes back on the next selection', () => {
-        eventBus.publish('population:selected', { acronym: 'CHS' })
+        expect(keys()).toHaveLength(1)
 
         look.deactivate()
-        expect(isShown()).toBe(false)
-
         look.activate(new THREE.Scene())
-        eventBus.publish('population:selected', { acronym: 'CHS' })
-        expect(isShown()).toBe(true)
+        expect(keys()).toHaveLength(1)
+        expect(footer.contains(keys()[0])).toBe(true)
     })
 
-    it('is one key, however many selections come and go', () => {
-        eventBus.publish('population:selected', { acronym: 'CHS' })
-        eventBus.publish('population:selected', { acronym: 'YRI' })
-        eventBus.publish('superpopulation:selected', { acronym: 'AFR' })
-        expect(document.querySelectorAll('.frequency-tier-key')).toHaveLength(1)
+    it('is removed when the Look is disposed', () => {
+        look.dispose()
+        expect(keys()).toHaveLength(0)
     })
 })

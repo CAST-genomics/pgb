@@ -80,7 +80,7 @@ document.addEventListener("DOMContentLoaded", async (event) => {
     sceneManager.lookManager.setLook('nodeEmphasisScene', nodeEmphasisLook);
 
     // Heatmap Look & Scene
-    const heatmapLook = HeatmapLook.createHeatmapLook('heatmapLook', { genomicService, geometryManager, assemblyWidget, raycastService, graphContainer: threeJSContainer })
+    const heatmapLook = HeatmapLook.createHeatmapLook('heatmapLook', { genomicService, geometryManager, assemblyWidget, raycastService, graphContainer: threeJSContainer, tierKeyContainer: document.getElementById('pgb-frequency-tier-key-container') })
     sceneManager.createScene('heatmapScene', rubinColors.rubinIvory)
     sceneManager.lookManager.setLook('heatmapScene', heatmapLook);
 
