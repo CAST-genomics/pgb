@@ -1,5 +1,5 @@
 /**
- * The spinner over the 3D view while a dataset is fetched and built (#223).
+ * The spinner shown, centred on the viewport, while a dataset is fetched and built (#223).
  *
  * App chrome, not graph appearance — it says a load is under way and nothing about what
  * the graph looks like, so it is no Look's business. What the view shows *behind* it

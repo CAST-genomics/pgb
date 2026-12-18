@@ -60,7 +60,8 @@ class App {
 
         this.pclaiChart = mountPclaiChart();
 
-        this.loadingSpinner = mountLoadingSpinner(container)
+        // On <body>, not the 3D container: it is centred on the viewport (#223).
+        this.loadingSpinner = mountLoadingSpinner(document.body)
 
         // Register mouse over callback (stationary hover)
         this.raycastService.registerMouseOverHandler((intersection: any, event: any) => {
