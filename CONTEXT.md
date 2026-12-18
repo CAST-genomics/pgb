@@ -79,6 +79,13 @@ The current standard linear human reference genome (Genome Reference
 Consortium Human Build 38). PGB datasets often anchor genomic positions
 to GRCh38: a node's position on the reference is a **genomic interval** on it.
 
+### CHM13
+
+The T2T-CHM13 human reference: the first complete, telomere-to-telomere
+assembly, from the essentially haploid CHM13 cell line. In PGB datasets it
+appears alongside **GRCh38** as a single-haplotype assembly (`CHM13#0`).
+Unlike GRCh38, it carries PCLAI data in the datasets seen so far.
+
 ### genomic interval
 
 A contiguous span of one linear sequence — a GRCh38 chromosome or an

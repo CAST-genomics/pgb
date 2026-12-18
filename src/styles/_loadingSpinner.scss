@@ -1,0 +1,30 @@
+// Spinner while a dataset loads (#223). Fixed and centred on the viewport,
+// so it stays centred if the window is resized mid-load; mounted on <body>
+// so no transformed ancestor can turn `fixed` into `absolute`.
+.pgb-loading-spinner {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1000;
+  pointer-events: none;
+
+  .spinner-border {
+    width: 9rem;
+    height: 9rem;
+    border-width: 0.3rem;
+    display: block;
+  }
+
+  // Hung below the ring so the ring, not ring + caption, is what is centred.
+  &__caption {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-top: 1rem;
+    font-size: 1.1rem;
+    color: #444;
+    white-space: nowrap;
+  }
+}

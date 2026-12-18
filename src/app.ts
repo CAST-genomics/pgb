@@ -13,6 +13,7 @@ import { pclaiCoordinateService } from "./widgets/pclaiCoordinateService.js"
 import { mountPclaiChart } from "./widgets/mountPclaiChart.js"
 import { parseDataset } from './datasetParser.ts'
 import { DatasetParseError, type DatasetLayout } from './datasetModel.ts'
+import { mountLoadingSpinner, loadingCaption, type LoadingSpinner } from './loadingSpinner.ts'
 
 let xxPre: number | undefined = undefined
 let yyPre: number | undefined = undefined
@@ -33,6 +34,7 @@ class App {
     isTooltipEnabled: boolean | undefined
     tooltip!: HTMLElement
     pclaiChart: ReturnType<typeof mountPclaiChart>
+    loadingSpinner: LoadingSpinner
     errorTimer: ReturnType<typeof setTimeout> | undefined
 
     constructor(container: HTMLElement, frustumSize: number, pangenomeService: any, raycastService: any, genomicService: any, geometryManager: any, widgetService: any, genomeLibrary: any, sceneManager: any) {
@@ -57,6 +59,9 @@ class App {
         this.tooltip = this.createTooltip();
 
         this.pclaiChart = mountPclaiChart();
+
+        // On <body>, not the 3D container: it is centred on the viewport (#223).
+        this.loadingSpinner = mountLoadingSpinner(document.body)
 
         // Register mouse over callback (stationary hover)
         this.raycastService.registerMouseOverHandler((intersection: any, event: any) => {
@@ -205,25 +210,34 @@ class App {
     /**
      * @param requestLayout  Layout this request asked the API for.  The
      *   response does not echo it, so it is carried forward to the parser.
+     * @param caption  What the loading spinner says while this runs.
      */
-    async handleSearch(url: string, requestLayout?: Partial<DatasetLayout>): Promise<void> {
+    async handleSearch(url: string, requestLayout?: Partial<DatasetLayout>, caption: string = loadingCaption()): Promise<void> {
 
-        this.stopAnimation()
+        // Ended in the finally, so the spinner goes however the load ends:
+        // graph built, fetch failed, or dataset rejected by the parser.
+        const endLoading = this.loadingSpinner.begin(caption)
 
-        this.clearCurrentData()
-
-        let json
         try {
-            json = await loadPath(url)
-        } catch (error: any) {
-            console.error(`Error loading ${url}:`, error)
-            this.showError(`Error loading ${url}: ${error.message}`)
-            this.startAnimation()
-            // Re-throw the error so the caller (e.g., locusInput) can handle it
-            throw error
-        }
+            this.stopAnimation()
 
-        await this.processData(json, requestLayout)
+            this.clearCurrentData()
+
+            let json
+            try {
+                json = await loadPath(url)
+            } catch (error: any) {
+                console.error(`Error loading ${url}:`, error)
+                this.showError(`Error loading ${url}: ${error.message}`)
+                this.startAnimation()
+                // Re-throw the error so the caller (e.g., locusInput) can handle it
+                throw error
+            }
+
+            await this.processData(json, requestLayout)
+        } finally {
+            endLoading()
+        }
     }
 
     async processData(json: any, requestLayout?: Partial<DatasetLayout>): Promise<void> {
