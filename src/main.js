@@ -182,18 +182,26 @@ document.addEventListener("DOMContentLoaded", async (event) => {
 
 })
 
+const DOCUMENTATION_URL = 'https://pangenomeapi.readthedocs.io/'
+
 /**
- * The info popover. It answers one question — *what code is this tab actually running?* —
- * so the running build's own version leads, and the newest published release is offered
- * only as context beneath it.
+ * The info popover — the app's "About" panel. It has two jobs:
  *
- * When the two disagree the popover says so outright. A hosted copy served from a stale
- * `index.html` is otherwise indistinguishable from a current one, and that ambiguity has
- * already cost a debugging session.
+ * 1. Point the user at the documentation (issue #213). This leads, because most people
+ *    who reach for the ⓘ want help. It opens in a new tab: navigating this tab away would
+ *    discard the loaded graph, and nothing restores it on Back.
+ * 2. Answer *what code is this tab actually running?* — the running build's own version,
+ *    with the newest published release beneath it as context.
+ *
+ * When the build and the latest release disagree the popover says so outright. A hosted
+ * copy served from a stale `index.html` is otherwise indistinguishable from a current one,
+ * and that ambiguity has already cost a debugging session.
  */
 function initializeInfoButton(version, latestRelease) {
     const infoButton = document.getElementById('info-button');
     if (!infoButton) return;
+
+    const documentationLink = `<a href="${DOCUMENTATION_URL}" target="_blank" rel="noopener noreferrer">Documentation</a>`
 
     const lines = [ `Running build: ${version ?? 'unknown'}` ]
 
@@ -208,9 +216,9 @@ function initializeInfoButton(version, latestRelease) {
         container: 'body',
         placement: 'bottom',
         trigger: 'click',
-        title: 'Release Information',
+        title: 'About',
         html: true,
-        content: lines.map(line => `<div>${line}</div>`).join('')
+        content: `<div class="mb-2">${documentationLink}</div>` + lines.map(line => `<div>${line}</div>`).join('')
     };
 
     new bootstrap.Popover(infoButton, config);
