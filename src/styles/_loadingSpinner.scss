@@ -1,0 +1,26 @@
+// Spinner over the 3D view while a dataset loads (#223). Centred in
+// #pgb-three-container, which is position: relative.
+.pgb-loading-spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  pointer-events: none;
+
+  .spinner-border {
+    width: 3rem;
+    height: 3rem;
+    border-width: 0.2em;
+  }
+
+  &__caption {
+    font-size: 0.95rem;
+    color: #444;
+    white-space: nowrap;
+  }
+}

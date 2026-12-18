@@ -1,3 +1,4 @@
+import { loadingCaption } from './loadingSpinner.ts'
 import { template, ELEMENT_IDS } from './locusInput.template.js';
 import { prettyPrint } from './utils/utils.js';
 import {searchFeatures} from "./igvCore/search/geneSearch.js"
@@ -211,7 +212,7 @@ class LocusInput {
             mode: layout?.mode ?? 'force',
             spineAssembly: layout?.mode === 'linear' ? layout.spineAssembly : null,
             refetchable: true
-        });
+        }, loadingCaption({ chr, startBP, endBP }));
     }
 
     /**
