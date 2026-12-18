@@ -2,6 +2,8 @@ import { Draggable } from '../utils/draggable.js';
 import eventBus from '../utils/eventBus.ts';
 import GenomicService from "../genomicService.js"
 import { DEFAULT_DATASET_LAYOUT, type DatasetLayout, type DatasetModel } from '../datasetModel.ts';
+import appConfig from '../appConfig.js';
+import { orderAssemblyKeys } from './orderAssemblyKeys.ts';
 
 class AssemblyWidget {
     static ASSEMBLY_SPINE_FEATURES_EMPHASIS = 'spine_features';
@@ -85,7 +87,7 @@ class AssemblyWidget {
         this.listGroup.innerHTML = '';
         this.allAssemblyItems.clear();
 
-        for (const assemblyKey of this.genomicService.assemblySet){
+        for (const assemblyKey of orderAssemblyKeys(this.genomicService.assemblySet, appConfig.pinnedAssemblies)){
             const item = this.createListItem(assemblyKey);
             this.listGroup.appendChild(item);
             this.allAssemblyItems.set(assemblyKey, item);
