@@ -503,13 +503,19 @@ class AssemblyWidget {
 
     }
 
-    showCard(): void {
-        // A hide from this same load may still be pending; without this the
-        // deferred display:none lands after the card has been reopened.
+    /**
+     * A pending hide must not outlive the call that supersedes it: its deferred
+     * display:none would land on a card that has since been reopened.
+     */
+    private cancelPendingHide(): void {
         if (this.hideTimeoutId !== null) {
             clearTimeout(this.hideTimeoutId);
             this.hideTimeoutId = null;
         }
+    }
+
+    showCard(): void {
+        this.cancelPendingHide();
         this.assemblyWidgetContainer.style.display = '';
         this.assemblyWidgetContainer.style.top = '0px'
         this.assemblyWidgetContainer.style.left = '0px'
@@ -532,6 +538,7 @@ class AssemblyWidget {
     }
 
     hideCard(): void {
+        this.cancelPendingHide();
         this.assemblyWidgetContainer.classList.remove('show');
         this.hideTimeoutId = setTimeout(() => {
             this.hideTimeoutId = null;

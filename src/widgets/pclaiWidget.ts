@@ -23,6 +23,7 @@ class PCLAIWidget {
     searchInput: HTMLInputElement | null
     selectedCoordinateKey: string | null
     allListItems: Map<string, HTMLElement>
+    private hideTimeoutId: ReturnType<typeof setTimeout> | null
 
     constructor(pclaiWidgetContainer: HTMLElement, genomicService: any, geometryManager: any) {
 
@@ -37,6 +38,7 @@ class PCLAIWidget {
 
         this.selectedCoordinateKey = null; // Track selected coordinate key
         this.allListItems = new Map(); // Store all items for filtering
+        this.hideTimeoutId = null;
 
     }
 
@@ -214,7 +216,19 @@ class PCLAIWidget {
 
     }
 
+    /**
+     * A pending hide must not outlive the call that supersedes it: its deferred
+     * display:none would land on a card that has since been reopened.
+     */
+    private cancelPendingHide(): void {
+        if (this.hideTimeoutId !== null) {
+            clearTimeout(this.hideTimeoutId);
+            this.hideTimeoutId = null;
+        }
+    }
+
     showCard(): void {
+        this.cancelPendingHide();
         this.pclaiWidgetContainer.style.display = '';
         this.pclaiWidgetContainer.style.top = '0px'
         this.pclaiWidgetContainer.style.left = '0px'
@@ -245,8 +259,10 @@ class PCLAIWidget {
     }
 
     hideCard(): void {
+        this.cancelPendingHide();
         this.pclaiWidgetContainer.classList.remove('show');
-        setTimeout(() => {
+        this.hideTimeoutId = setTimeout(() => {
+            this.hideTimeoutId = null;
             this.pclaiWidgetContainer.style.display = 'none';
             // Clear search input when hiding card
             if (this.searchInput) {

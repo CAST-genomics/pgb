@@ -14,6 +14,7 @@ class PopulationOnlyWidget {
     allPopulationItems: Map<string, HTMLElement>
     jsonData: any
     hierarchicalData: any[]
+    private hideTimeoutId: ReturnType<typeof setTimeout> | null
 
     constructor(populationWidgetContainer: HTMLElement, jsonData: any = null) {
         this.populationWidgetContainer = populationWidgetContainer;
@@ -25,6 +26,7 @@ class PopulationOnlyWidget {
         this.selectedPopulation = null;
         this.allSuperpopulationItems = new Map();
         this.allPopulationItems = new Map();
+        this.hideTimeoutId = null;
 
         this.jsonData = jsonData;
         this.hierarchicalData = jsonData ? getHierarchicalPopulationStructureFromData(jsonData) : [];
@@ -170,7 +172,19 @@ class PopulationOnlyWidget {
         }
     }
 
+    /**
+     * A pending hide must not outlive the call that supersedes it: its deferred
+     * display:none would land on a card that has since been reopened.
+     */
+    private cancelPendingHide(): void {
+        if (this.hideTimeoutId !== null) {
+            clearTimeout(this.hideTimeoutId);
+            this.hideTimeoutId = null;
+        }
+    }
+
     showCard(): void {
+        this.cancelPendingHide();
         this.populationWidgetContainer.style.display = '';
         this.populationWidgetContainer.style.top = '0px';
         this.populationWidgetContainer.style.left = '0px';
@@ -180,8 +194,10 @@ class PopulationOnlyWidget {
     }
 
     hideCard(): void {
+        this.cancelPendingHide();
         this.populationWidgetContainer.classList.remove('show');
-        setTimeout(() => {
+        this.hideTimeoutId = setTimeout(() => {
+            this.hideTimeoutId = null;
             this.populationWidgetContainer.style.display = 'none';
         }, 200);
     }
