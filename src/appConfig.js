@@ -3,7 +3,7 @@ const appConfig = {
     customAssemblyRegistryURL: '/custom-assemblies/custom-assemblies-460-ucsc-fasta-ucsd-bigbed.json',
 
     preload: {
-        enabled: false,
+        enabled: true,
         locus: 'chr1:25240000-25460000'
     },
 
