@@ -261,14 +261,14 @@ class PCLAIWidget {
     hideCard(): void {
         this.cancelPendingHide();
         this.pclaiWidgetContainer.classList.remove('show');
+        // Clear the search now, not after the fade: reopening cancels the timer.
+        if (this.searchInput) {
+            this.searchInput.value = '';
+            this.filterAssemblies(''); // Show all items
+        }
         this.hideTimeoutId = setTimeout(() => {
             this.hideTimeoutId = null;
             this.pclaiWidgetContainer.style.display = 'none';
-            // Clear search input when hiding card
-            if (this.searchInput) {
-                this.searchInput.value = '';
-                this.filterAssemblies(''); // Show all items
-            }
         }, 200);
     }
 
