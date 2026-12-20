@@ -1,49 +1,68 @@
-@use 'appleCrayonColors' as colors;
-
 // Frequency-tier key (#208; CONTEXT.md "frequency-tier key"). Sits in the
 // Population panel's footer, which supplies the ground, divider and padding:
 // a title over one row of tiers, each tier's range above its swatch. Sized in
-// em so the panel's scale knob resizes it too.
+// em so the panel's scale knob resizes it too; px values in comments are at 16px.
+
+// Bundled rather than assumed installed, so the labels measure the same on every
+// computer. Latin subset of the variable font: one file covers every weight.
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("./fonts/inter-latin.woff2") format("woff2");
+}
 
 .frequency-tier-key {
-  color: #212529;
-  line-height: 1.4;
+  font-family: "Inter", system-ui, sans-serif;
+  line-height: normal;
   user-select: none;
 
   &__title {
-    font-size: 0.875em;
+    font-size: 0.75em; // 12px
     font-weight: 600;
-    margin-bottom: 0.125em;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #5c5c5c;
+    margin-bottom: 0.4em; // 5px
   }
 
   &__tiers {
     display: flex;
     justify-content: space-between;
+    gap: 0.25em; // 4px
   }
 
+  // As wide as its swatch, not its label: a long label overhangs evenly on both
+  // sides, so the swatches stay evenly spaced and the key never widens the panel.
   &__tier {
+    width: 2.75em; // 44px
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.125em;
+    gap: 0.375em; // 6px
   }
 
-  // A narrow face, set tight, so every range fits within its swatch's width.
-  // Where no narrow face is installed, the spacing still tightens the fallback.
   &__label {
-    font-family: "Arial Narrow", "Liberation Sans Narrow", "Roboto Condensed", system-ui, sans-serif;
-    font-size: 0.7em;
+    font-size: 0.625em; // 10px
+    // Keeps "10 – 30%" and "30 – 100%" apart.
     letter-spacing: -0.02em;
     word-spacing: -0.1em;
+    font-weight: 500;
+    color: #444;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
   &__swatch {
-    // Wide enough to hold the longest label, "30 – 100%", in the narrow face.
-    width: 2.5em;
-    height: 0.875em;
-    // Keeps the palest tier visible against the footer's pale ground.
-    border: 1px solid colors.$magnesium;
+    width: 100%;
+    height: 0.875em; // 14px
+    border-radius: 0.1875em;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  }
+
+  // The palest tier needs a firmer edge to stay visible against the footer.
+  &__tier:first-child &__swatch {
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
   }
 }
