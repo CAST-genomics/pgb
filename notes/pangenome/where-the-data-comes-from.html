@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where the Data Comes From — PGB</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#ffffff;
+    --ink:#14130f;
+    --note:#1f1c16;
+    --rule:#c9c2ab;
+    --rule-soft:#e4dfcf;
+    --accent:#a02d16;      /* the service */
+    --hprc:#1a4d85;        /* HPRC-published graph files */
+    --team:#256322;        /* team-built lookup files */
+    --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --serif:'EB Garamond',Georgia,'Times New Roman',serif;
+  }
+  *{box-sizing:border-box;}
+  html{background:var(--paper);font-size:21px;}
+  body{
+    margin:0;
+    color:var(--ink);
+    font-family:var(--serif);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  article{
+    max-width:1400px;
+    margin:0 auto;
+    padding:5rem 3rem 7rem;
+  }
+  section{width:58%;position:relative;}
+  .wide{width:100%;}
+
+  /* ── Header ──────────────────────────────────────── */
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:0.62rem;
+    letter-spacing:0.22em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin:0 0 1.2rem;
+  }
+  h1{
+    font-size:2.9rem;
+    font-weight:500;
+    line-height:1.05;
+    margin:0;
+  }
+  .subtitle{
+    font-style:italic;
+    font-size:1.35rem;
+    margin:0.5rem 0 0;
+  }
+  .provenance{
+    font-size:0.85rem;
+    font-style:italic;
+    margin:1.4rem 0 0;
+  }
+
+  h2{
+    font-weight:500;
+    font-style:italic;
+    font-size:1.65rem;
+    margin:3.4rem 0 0.6rem;
+    padding-top:1rem;
+    border-top:1px solid var(--rule);
+  }
+  h3{
+    font-weight:600;
+    font-size:1.12rem;
+    margin:1.8rem 0 0.3rem;
+  }
+  p{margin:0 0 1rem;}
+  code{
+    font-family:var(--mono);
+    font-size:0.74em;
+    color:var(--ink);
+    overflow-wrap:anywhere;
+  }
+  pre{
+    font-family:var(--mono);
+    font-size:0.68rem;
+    line-height:1.55;
+    border-left:2px solid var(--rule);
+    padding:0.4rem 0 0.4rem 1rem;
+    margin:1rem 0 1.4rem;
+    white-space:pre-wrap;
+    overflow-wrap:anywhere;
+  }
+  ol, ul{padding-left:1.3rem;margin:0 0 1rem;}
+  li{margin:0 0 0.45rem;}
+  strong{font-weight:600;}
+
+  .answer{
+    font-size:1.25rem;
+    line-height:1.45;
+    margin:2.4rem 0 0;
+  }
+
+  /* ── Sidenotes (Tufte) ───────────────────────────── */
+  .sidenote{
+    float:right;
+    clear:right;
+    margin-right:-68%;
+    width:58%;
+    font-size:0.82rem;
+    line-height:1.42;
+    color:var(--note);
+    margin-top:0.25rem;
+    margin-bottom:1rem;
+    padding-left:0.9rem;
+    border-left:1px solid var(--rule-soft);
+  }
+  .sidenote code{font-size:0.78em;}
+
+  /* ── Colour keys: colour means which layer a thing belongs to ── */
+  .k-hprc{color:var(--hprc);font-weight:600;}
+  .k-team{color:var(--team);font-weight:600;}
+  .k-svc{color:var(--accent);font-weight:600;}
+
+  /* ── Figure ──────────────────────────────────────── */
+  figure{margin:2rem 0 0.6rem;}
+  figure svg{width:100%;height:auto;display:block;}
+  figcaption{
+    font-size:0.85rem;
+    font-style:italic;
+    margin-top:0.5rem;
+    max-width:48rem;
+  }
+
+  /* ── Layer cards ─────────────────────────────────── */
+  .layer{
+    display:grid;
+    grid-template-columns:3rem 1fr;
+    gap:0 1rem;
+    margin:1.6rem 0 0;
+  }
+  .layer .num{
+    font-size:2.2rem;
+    line-height:1;
+    font-weight:500;
+  }
+  .layer h3{margin-top:0.25rem;}
+
+  /* ── Tables ──────────────────────────────────────── */
+  table{
+    border-collapse:collapse;
+    width:100%;
+    font-size:0.88rem;
+    margin:1rem 0 1.6rem;
+  }
+  th{
+    text-align:left;
+    font-weight:600;
+    border-bottom:1px solid var(--ink);
+    padding:0.35rem 0.8rem 0.35rem 0;
+    vertical-align:bottom;
+  }
+  td{
+    border-bottom:1px solid var(--rule-soft);
+    padding:0.5rem 0.8rem 0.5rem 0;
+    vertical-align:top;
+  }
+  tr:hover td{outline:none;}
+  tbody tr:hover{outline:1px solid var(--rule);}
+
+  .analogy{
+    font-size:1.1rem;
+    font-style:italic;
+    border-left:2px solid var(--accent);
+    padding:0.2rem 0 0.2rem 1.1rem;
+    margin:1.2rem 0 1.4rem;
+  }
+
+  footer{
+    width:58%;
+    margin-top:4rem;
+    padding-top:1rem;
+    border-top:1px solid var(--rule);
+    font-size:0.8rem;
+  }
+  footer li{margin-bottom:0.25rem;}
+
+  @media (max-width:1050px){
+    section, footer{width:100%;}
+    .sidenote{
+      float:none;
+      display:block;
+      width:auto;
+      margin:0.6rem 0 1rem;
+    }
+    article{padding:3rem 1.4rem 5rem;}
+  }
+</style>
+</head>
+<body>
+<article>
+
+<header>
+  <p class="eyebrow">PGB notes · pangenome</p>
+  <h1>Where the data comes from</h1>
+  <p class="subtitle">What sits at the other end of the URL when you type “EGFR”</p>
+  <p class="provenance">Written 21 December 2026 from the source of both repositories: PGB at v2.12.0 and
+    PangenomeAPI at <code>e2e22a4</code>. This note describes those versions; the code is the ground truth.</p>
+</header>
+
+<section>
+  <p class="answer">PGB is a lens on one stretch of the human pangenome. At the other end of its URL
+  there is no database of ready-made JSON files, and no live connection to “the pangenome.”
+  There is a <span class="k-svc">small Python web service</span> next to a few
+  <span class="k-hprc">very large, unchanging graph files</span>. Each time you ask for a region,
+  the service <em>cuts</em> that piece out of the graph, <em>annotates</em> it from
+  <span class="k-team">lookup files your team built</span>, <em>lays it out</em> in 2D, and
+  sends the result back as JSON.</p>
+
+  <span class="sidenote">Colour in this note means one thing: which layer an item belongs to.
+  <span class="k-hprc">Blue</span> is published by the Human Pangenome Reference Consortium.
+  <span class="k-team">Green</span> is built by the Melissa Gymrek Lab.
+  <span class="k-svc">Red</span> is the running service.</span>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>The picture</h2>
+</section>
+
+<section class="wide">
+<figure>
+<svg viewBox="0 0 1060 500" role="img" aria-label="Diagram: PGB sends a request to PangenomeAPI, which cuts, annotates, lays out and serializes a subgraph, reading from HPRC graph files and team-built lookup files.">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#14130f"/></marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a02d16"/></marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a4d85"/></marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#256322"/></marker>
+  </defs>
+
+  <g font-family="EB Garamond, Georgia, serif" fill="#14130f">
+
+    <!-- Column headings -->
+    <text x="115" y="26" text-anchor="middle" font-size="17" font-style="italic">In your browser</text>
+    <text x="520" y="26" text-anchor="middle" font-size="17" font-style="italic">pangenome-api.ucsd.edu:8000</text>
+    <text x="905" y="26" text-anchor="middle" font-size="17" font-style="italic">Files on the server’s disk</text>
+
+    <!-- PGB -->
+    <rect x="20" y="44" width="190" height="390" rx="6" fill="none" stroke="#14130f" stroke-width="1.2"/>
+    <text x="115" y="76" text-anchor="middle" font-size="22" font-weight="600">PGB</text>
+    <text x="115" y="98" text-anchor="middle" font-size="15" font-style="italic">the lens</text>
+    <g font-size="16">
+      <text x="38" y="140">1. You type “EGFR”</text>
+      <text x="38" y="166">2. igv gene search</text>
+      <text x="38" y="186">    turns it into</text>
+      <text x="38" y="208" font-size="13" font-family="Menlo, monospace">chr7:55.02–55.21 Mb</text>
+      <text x="38" y="240">3. Build the URL,</text>
+      <text x="38" y="260">    send the request</text>
+      <text x="38" y="350">4. Receive JSON;</text>
+      <text x="38" y="370">    Looks give it</text>
+      <text x="38" y="390">    its appearance</text>
+    </g>
+
+    <!-- Service frame -->
+    <rect x="340" y="44" width="360" height="390" rx="6" fill="none" stroke="#a02d16" stroke-width="1.4"/>
+    <text x="520" y="72" text-anchor="middle" font-size="18" font-weight="600" fill="#a02d16">PangenomeAPI · /bandage</text>
+
+    <g font-size="16">
+      <rect x="360" y="90"  width="320" height="66" rx="4" fill="none" stroke="#a02d16" stroke-width="1"/>
+      <text x="376" y="116" font-weight="600">1 · Cut</text>
+      <text x="376" y="140" font-size="15">gfabase sub → a small subgraph</text>
+
+      <rect x="360" y="172" width="320" height="66" rx="4" fill="none" stroke="#a02d16" stroke-width="1"/>
+      <text x="376" y="198" font-weight="600">2 · Annotate</text>
+      <text x="376" y="222" font-size="15">haplotypes, coordinates, PCLAI, populations</text>
+
+      <rect x="360" y="254" width="320" height="66" rx="4" fill="none" stroke="#a02d16" stroke-width="1"/>
+      <text x="376" y="280" font-weight="600">3 · Lay out</text>
+      <text x="376" y="304" font-size="15">OGDF (Bandage algorithm) → x, y</text>
+
+      <rect x="360" y="336" width="320" height="66" rx="4" fill="none" stroke="#a02d16" stroke-width="1"/>
+      <text x="376" y="362" font-weight="600">4 · Serialize</text>
+      <text x="376" y="386" font-size="15">node · edge · sequence · assembly</text>
+    </g>
+
+    <line x1="520" y1="156" x2="520" y2="170" stroke="#a02d16" stroke-width="1.2" marker-end="url(#arrowRed)"/>
+    <line x1="520" y1="238" x2="520" y2="252" stroke="#a02d16" stroke-width="1.2" marker-end="url(#arrowRed)"/>
+    <line x1="520" y1="320" x2="520" y2="334" stroke="#a02d16" stroke-width="1.2" marker-end="url(#arrowRed)"/>
+
+    <!-- HPRC graph files -->
+    <rect x="770" y="74" width="270" height="118" rx="4" fill="none" stroke="#1a4d85" stroke-width="1.4"/>
+    <text x="786" y="100" font-size="16" font-weight="600" fill="#1a4d85">HPRC pangenome graphs</text>
+    <text x="786" y="122" font-size="15" fill="#1a4d85">one file per graph type,</text>
+    <text x="786" y="141" font-size="15" fill="#1a4d85">whole genome, per release</text>
+    <text x="786" y="166" font-size="11.5" font-family="Menlo, monospace" fill="#1a4d85">…v2.0-minigraph-grch38.gfa</text>
+    <text x="786" y="182" font-size="11.5" font-family="Menlo, monospace" fill="#1a4d85">…v2.0-mc-grch38.gbz</text>
+
+    <!-- Team-built lookup files -->
+    <rect x="770" y="214" width="270" height="138" rx="4" fill="none" stroke="#256322" stroke-width="1.4"/>
+    <text x="786" y="240" font-size="16" font-weight="600" fill="#256322">Melissa Gymrek Lab lookup files</text>
+    <text x="786" y="262" font-size="15" fill="#256322">per node: who passes through,</text>
+    <text x="786" y="281" font-size="15" fill="#256322">where, and in what PCLAI colour;</text>
+    <text x="786" y="300" font-size="15" fill="#256322">per sample: population</text>
+    <text x="786" y="324" font-size="11.5" font-family="Menlo, monospace" fill="#256322">…minigraph.sorted.pclai.walk.gz</text>
+    <text x="786" y="340" font-size="11.5" font-family="Menlo, monospace" fill="#256322">hprc_assembly_metadata_v2.0.json</text>
+
+    <!-- Reads from disk -->
+    <path d="M770,123 L682,123" stroke="#1a4d85" stroke-width="1.4" fill="none" marker-end="url(#arrowBlue)"/>
+    <path d="M770,270 C726,270 726,205 682,205" stroke="#256322" stroke-width="1.4" fill="none" marker-end="url(#arrowGreen)"/>
+
+    <!-- Request -->
+    <text x="268" y="98" text-anchor="middle" font-size="14" font-style="italic">GET /bandage</text>
+    <text x="268" y="115" text-anchor="middle" font-size="14" font-style="italic">chrom, start, end</text>
+    <path d="M210,250 C275,250 275,123 358,123" stroke="#14130f" stroke-width="1.4" fill="none" marker-end="url(#arrow)"/>
+
+    <!-- Response -->
+    <text x="275" y="331" text-anchor="middle" font-size="14" font-style="italic">JSON, laid out</text>
+    <text x="275" y="348" text-anchor="middle" font-size="14" font-style="italic">and annotated</text>
+    <path d="M360,369 L212,369" stroke="#14130f" stroke-width="1.4" fill="none" marker-end="url(#arrow)"/>
+
+    <!-- Cache -->
+    <text x="520" y="462" text-anchor="middle" font-size="14" font-style="italic" fill="#a02d16">The cut subgraph is cached on disk. The layout is recomputed on every request.</text>
+  </g>
+</svg>
+<figcaption>One request from start to finish. The gene name never reaches the server. The two kinds of file on the
+right are the only lasting data, and everything in the middle column happens again, or comes from cache, for each request.</figcaption>
+</figure>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Four layers, from permanent to throwaway</h2>
+
+  <div class="layer">
+    <div class="num k-hprc">1</div>
+    <div>
+      <h3>The pangenome itself: a few fixed files</h3>
+      <span class="sidenote">The paths are built in <code>main.py:74-77</code> from a directory set with
+      <code>git config data.path</code> on the server. v1 is in the code but turned off.</span>
+      <p>The <span class="k-hprc">Human Pangenome Reference Consortium</span> builds one graph for the
+      whole genome from hundreds of haplotype assemblies, and publishes it once per release. The server keeps
+      two kinds on disk: a <strong>minigraph</strong> graph (<code>hprc-v2.0-minigraph-grch38.gfa</code>),
+      which PGB’s 2D/3D graph reads, and a <strong>minigraph-cactus</strong> graph
+      (<code>hprc-v2.0-mc-grch38.gbz</code>), which the sequence tube map reads.</p>
+      <p>These files do not change within a release. This is the enormous resource you picture at the end
+      of the URL. It is files, not a living system.</p>
+    </div>
+  </div>
+
+  <div class="layer">
+    <div class="num k-team">2</div>
+    <div>
+      <h3>Lookup files built by the Melissa Gymrek Lab</h3>
+      <span class="sidenote">A tabix index lets the server ask “what does this file say about node 5519?”
+      without reading the whole file. See <code>PreprocessMiniSubgraph</code>, <code>main.py:747</code>.</span>
+      <p>The graph knows sequence and topology. It knows nothing about populations or ancestry. Everything
+      in your JSON about those comes from <span class="k-team">joins the team computed ahead of time</span>
+      and indexed by node:</p>
+      <ul>
+        <li><code>v1_1_hprc_v2.0_minigraph.sorted.pclai.walk.gz</code>: for each node, every haplotype that
+          passes through it, that haplotype’s coordinates in its own assembly (split into unique and
+          duplicated mappings), and its PCLAI colour.</li>
+        <li><code>hprc_assembly_metadata_v2.0.json</code> and <code>hprc_assembly_grouping_v2.0.json</code>:
+          which sample belongs to which population and superpopulation.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="layer">
+    <div class="num k-svc">3</div>
+    <div>
+      <h3>The service: a four-step pipeline per request</h3>
+      <span class="sidenote">FastAPI, Python. The handler is <code>bandage()</code> in
+      <code>main.py</code>; the layout is <code>bandage_graph.PGGraph</code>, a Python port of the
+      Bandage graph tool’s layout on the OGDF library.</span>
+      <ol>
+        <li><strong>Cut.</strong> <code>gfabase sub … --cutpoints 1 --guess-ranges</code> extracts the
+          region from the indexed graph. The cut snaps <em>outward</em> to graph boundaries.</li>
+        <li><strong>Annotate.</strong> Each node is enriched from the lookup files in layer 2.</li>
+        <li><strong>Lay out.</strong> OGDF force layout by default, or Adaptagrams when
+          <code>linear=true</code> straightens the graph along one assembly.</li>
+        <li><strong>Serialize.</strong> Nodes, edges, sequences and per-assembly ranges, as JSON.</li>
+      </ol>
+      <p>The cut subgraph is cached on the server under <code>./cache/bandage/</code>, so a repeat request
+      for the same region skips step 1. Steps 2 to 4 run every time.</p>
+    </div>
+  </div>
+
+  <div class="layer">
+    <div class="num">4</div>
+    <div>
+      <h3>Your JSON: a one-off excerpt with a layout</h3>
+      <p>The file PGB receives is a <em>derived product</em>. Ask for the same region with different layout
+      settings (<code>minnodelen</code>, <code>nodelenpermb</code>, <code>linear</code>) and you get a
+      different JSON from the same source data. Nothing about it is stored as a canonical record anywhere.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>The model to keep in your head</h2>
+
+  <p class="analogy">A map tile server. There is one unchanging map of the whole planet. Ask for a place,
+  and a print shop cuts out that rectangle, a little larger than you asked. It labels it from its own
+  reference books, draws it in its own house style, and hands you the print. PGB is the lens you look
+  at the print through.</p>
+
+  <table>
+    <thead><tr><th>In the analogy</th><th>In reality</th></tr></thead>
+    <tbody>
+      <tr><td>The map of the planet</td><td class="k-hprc">HPRC graph file for one release</td></tr>
+      <tr><td>The reference books</td><td class="k-team">Walk and metadata lookup files</td></tr>
+      <tr><td>The print shop</td><td class="k-svc">PangenomeAPI <code>/bandage</code></td></tr>
+      <tr><td>Cut a little larger than asked</td><td><code>queried_locus</code> vs <code>actual_locus</code></td></tr>
+      <tr><td>House drawing style</td><td>OGDF layout → <code>ogdf_coordinates</code></td></tr>
+      <tr><td>The print</td><td>The JSON PGB loads</td></tr>
+      <tr><td>The lens</td><td>PGB, its Looks and its widgets</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>One request, traced</h2>
+
+  <p>You type <strong>EGFR</strong>. The server never sees that word. PGB looks it up in the browser
+  with igv’s <code>searchFeatures</code> against GRCh38 and gets <code>chr7:55,019,017-55,211,628</code>.
+  It then fills in a fixed URL template:</p>
+  <span class="sidenote">Template: <code>src/pangenomeURL.js</code>.
+  Gene lookup: <code>src/locusInput.js:67</code>.</span>
+
+<pre>https://pangenome-api.ucsd.edu:8000/bandage
+  ?chrom=chr7&amp;start=55019017&amp;end=55211628
+  &amp;graphtype=minigraph&amp;version=v2
+  &amp;minnodelen=5&amp;nodeseglen=20&amp;edgelen=5&amp;nodelenpermb=1000</pre>
+
+  <p>The first line of parameters names the <em>region</em>. The second names <em>which graph</em>.
+  The third is <em>drawing style</em>, used only in step 3. The JSON that comes back starts like this:</p>
+
+<pre>{
+  "queried_locus": "GRCh38#0#chr7:55019017-55211628",   ← what you asked for
+  "actual_locus":  "GRCh38#0#chr7:…",                   ← what the cut returned
+  "node":     { "5519": { name, length, assembly, duplicated_assembly,
+                          assembly_metadata, default_range, ogdf_coordinates } … },
+  "edge":     [ { starting_node, ending_node } … ],
+  "sequence": { "5519": "ACGT…" … },
+  "assembly": { "GRCh38#0": { sequence_id, region } … }
+}</pre>
+  <span class="sidenote">The field-by-field reference is
+  <code>notes/data-format/dataset-anatomy.md</code>.</span>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>Two endpoints, two graphs</h2>
+
+  <p>One server answers both of PGB’s requests, but the two read different graphs.</p>
+
+  <table>
+    <thead><tr><th></th><th><code>/bandage</code></th><th><code>/seqtubemap</code></th></tr></thead>
+    <tbody>
+      <tr><td>Used by</td><td>The main graph view</td><td>The tube map panel</td></tr>
+      <tr><td>Graph read</td><td class="k-hprc">minigraph (<code>.gfa</code>)</td><td class="k-hprc">minigraph-cactus (<code>.gbz</code>)</td></tr>
+      <tr><td>Cut with</td><td><code>gfabase sub</code></td><td>gbz-base <code>query</code></td></tr>
+      <tr><td>Laid out by</td><td>OGDF in Python</td><td>Sequence Tube Map, a Node script in <code>seqtubemap/</code></td></tr>
+      <tr><td>Returns</td><td>JSON</td><td>SVG, or a binary band payload</td></tr>
+    </tbody>
+  </table>
+  <span class="sidenote">This is why the tube map is a panel and not a Look: it is a different
+  representation of the locus from a different graph. See
+  <code>docs/adr/0001-sequence-tube-map-panel.md</code>.</span>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<section>
+  <h2>What follows for PGB</h2>
+
+  <h3>The server only understands GRCh38 coordinates</h3>
+  <p>Gene names, other assemblies and custom genomes all have to become a GRCh38 interval in the browser
+  before a request can be made.</p>
+
+  <h3>The region you get back is always larger than the one you asked for</h3>
+  <p><code>actual_locus</code> is the true extent of the data. Any coordinate axis in PGB should be built
+  from what came back, not from what was asked. Axes that drift from the real extent are a known source
+  of bugs (issue #69, PR #71).</p>
+
+  <h3>The server decides layout; PGB decides appearance</h3>
+  <p>Where a node sits comes from <code>ogdf_coordinates</code>, computed on the server. How it looks is
+  decided by PGB’s Looks. A request to move nodes around is a request to the API. A request to change
+  how they look is a new Look, or a new parameter on an existing one.</p>
+
+  <h3>Populations and ancestry belong to the team, not to HPRC</h3>
+  <p>If population or PCLAI data look wrong, the place to check is the
+  <span class="k-team">lookup files</span>, which the team built, not the
+  <span class="k-hprc">graph</span>.</p>
+
+  <h3>A probable bug in the server’s minigraph-cactus path</h3>
+  <span class="sidenote">Found by reading, not by running. <code>main.py:1103</code> sets
+  <code>gfa_output</code>; <code>main.py:1141</code> reads <code>postprocess_gfa_output</code>.</span>
+  <p>With <code>graphtype=mc</code>, <code>/bandage</code> writes the subgraph to one variable and then
+  reads another, which is never set on that path. That should raise a <code>NameError</code>, so in
+  practice only <code>graphtype=minigraph</code> works there. PGB always sends <code>minigraph</code>,
+  so it is not affected today.</p>
+</section>
+
+<footer>
+  <strong>Sources</strong>
+  <ul>
+    <li>PangenomeAPI: <code>README.md</code>, <code>main.py</code> (<code>bandage()</code>,
+      <code>seqtubemap()</code>, <code>PreprocessMiniSubgraph</code>), <code>gfa_utils.py</code>,
+      <code>gbz_utils.py</code>, <code>bandage_graph.py</code></li>
+    <li>PGB: <code>src/pangenomeURL.js</code>, <code>src/pangenomeURL.ts</code>,
+      <code>src/locusInput.js</code></li>
+    <li>Related notes: <code>notes/pangenome-hosting-notes.md</code> (where the app shell is hosted),
+      <code>notes/data-format/dataset-anatomy.md</code> (the JSON, field by field)</li>
+  </ul>
+</footer>
+
+</article>
+</body>
+</html>
