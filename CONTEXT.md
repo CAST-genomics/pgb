@@ -343,6 +343,27 @@ path, and where each piece sits in 3D layout space. Population counts,
 PCLAI coordinates, and sequence hang off that backbone. Illustrated in
 [`notes/data-format/dataset-anatomy.md`](notes/data-format/dataset-anatomy.md).
 
+### PangenomeAPI
+
+The server every **dataset** comes from: `pangenome-api.ucsd.edu:8000`,
+built by the Melissa Gymrek Lab (source repo `CAST-genomics/PangenomeAPI`).
+Not a store of finished datasets. For each request, `/bandage` cuts the
+**locus** out of a whole-genome HPRC graph file, annotates each **node** from
+lookup files the lab built, lays the result out in 2D, and returns it as
+JSON. What follows for PGB:
+
+- **GRCh38 only.** The server takes a chromosome, start and end on GRCh38.
+  Gene names and other assemblies are resolved in the browser first.
+- **The server owns layout; Looks own appearance.** Where a node sits is
+  computed server-side. Moving nodes around is a change to the API, not a Look.
+- **Population and PCLAI data come from the lab's lookup files**, not from the
+  HPRC graph. Suspect data is checked there.
+- **Two endpoints, two graphs.** `/bandage` reads the minigraph graph;
+  `/seqtubemap`, behind the **tube map panel**, reads the minigraph-cactus graph.
+
+Long form, with a diagram:
+[`notes/pangenome/where-the-data-comes-from.html`](notes/pangenome/where-the-data-comes-from.html).
+
 ### event bus
 
 The typed pub/sub in `src/utils/eventBus.ts` connecting widgets to Looks.
